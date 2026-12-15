@@ -1,0 +1,4 @@
+{
+  "players": 1000, "seed": 42, "income": 5, "price": 90, "growth": 1.58,
+  "boost": 1.36, "stages": 12, "wall": 8, "surcharge": 6, "target": 180
+}

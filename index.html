@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BalanceKit · Progression debugger</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="wrap bar"><strong class="brand"><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><path fill="#70f5c3" d="M1 9 16 1l15 8-15 8zM1 14l15 8 15-8v6l-15 8L1 20z"/><path fill="#368f82" d="m1 24 15 8 15-8-15 10z"/></svg>BalanceKit</strong><small class="version">v0.1</small><span class="spacer"></span><button id="about">How it works</button><button id="agents"><b>⌘</b> Connect agent</button></div></header>
+<main class="wrap">
+<section class="bar title"><div><div class="eyebrow">PROGRESSION DEBUGGER</div><h1>Crystal Quarry</h1></div>
+<span class="spacer"></span>
+<input type="file" id="file" accept=".json" hidden><button id="import">↑ &nbsp;Import</button><button id="export">↓ &nbsp;Export</button><button class="primary" id="tune">✧ &nbsp;Optimize</button></section>
+<div class="grid">
+<section>
+<div class="metrics panel" id="metrics"></div>
+<div class="panel plot">
+<div class="tabs"><button data-tab="chart" class="active">Progression</button><button data-tab="replay">Player replay</button><button data-tab="checks">Balance tests</button></div>
+<div id="chart">
+<div class="line"><h2>Wait per upgrade</h2><select aria-label="Wait percentile" id="percentile"><option value="p90">P90 wait</option><option value="p50">Median wait</option><option value="p10">P10 wait</option></select></div>
+<div class="legend"><span>● &nbsp;Current</span><span>● &nbsp;Baseline</span><span>┄ &nbsp;Target</span></div>
+<div id="graph"></div>
+<div id="hover" aria-live="polite"></div>
+</div>
+<div hidden id="replay"><div class="line"><h2>Player journey</h2><label>Player # <input type="number" min="1" id="player" value="1"></label></div><div id="journey"></div></div>
+<div hidden id="checks"><div class="line"><h2>P90 wait by level</h2><span id="pass"></span></div><div id="tests"></div></div>
+</div>
+<div class="panel finding" id="finding"></div>
+</section>
+<aside class="panel"><div class="line"><h2>Economy</h2><button class="link" id="reset">Reset</button></div>
+<div id="fields"></div>
+<button id="baseline">Set current as baseline</button>
+</aside>
+</div>
+<footer class="bar"><span>● &nbsp;Local simulation</span><span class="spacer"></span> Seeded model · No telemetry</footer>
+</main>
+<dialog><div class="line"><h2 id="heading"></h2><button aria-label="Close" id="close">×</button></div><div id="body"></div></dialog>
+<script src="core.js"></script><script src="app.js"></script></body></html>
