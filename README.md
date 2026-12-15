@@ -69,11 +69,11 @@ codex mcp add balancekit -- node "/absolute/path/to/BalanceKit/mcp.js"
 claude mcp add --transport stdio balancekit -- node "/absolute/path/to/BalanceKit/mcp.js"
 ```
 
-For other local stdio clients set the command to `node` and pass the absolute script path as the only argument. Reopen the client and check its tool list. The server has five read-only tools, no provider credentials and no connection to the open browser tab. Your agent provider may receive what you paste. The browser's **Connect agent** panel generates a prompt with your exact settings.
+For other local stdio clients set the command to `node` and pass the absolute script path as the only argument. Reopen the client and check its tool list. The server has [13 read-only tools](docs/agents.md), no provider credentials and no connection to the open browser tab. Your agent provider may receive what you paste. The browser's **Connect agent** panel generates a prompt with your exact settings.
 
 > Run run_simulation with the default config. Use inspect_player for player 47. Call optimize_parameters, then use compare_versions with the returned result.config as candidate. Run run_balance_tests on that candidate. Explain why a passing result still leaves some players above the limit.
 
-All tools take an optional config object. Player replay requires id. Comparison requires candidate, resolved independently against the defaults. Compare with the same seed and player count. The agent can recommend settings. Import a reviewed config into the browser to use them.
+The original five tools take an optional config object. For the editor, ask the agent to use get_example with name harbor and pass the returned object as project to run_scenario. Compare with the same seed and player count. The agent can recommend settings. Import a reviewed config into the browser to use them.
 
 ## Crystal Quarry model and limits
 

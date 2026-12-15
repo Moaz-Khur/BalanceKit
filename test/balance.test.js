@@ -64,7 +64,7 @@ test('MCP subprocess handshake, all five tools and recovery',()=>{
   const output=id=>JSON.parse(rows[id].result.content[0].text)
   assert.equal(rows[0].result.protocolVersion,'2025-06-18')
   assert.equal(rows[1],undefined)
-  assert.equal(rows[2].result.tools.length,5)
+  assert.equal(rows[2].result.tools.length,13)
   assert.deepEqual(output(3),bk.run())
   assert.deepEqual(output(4),bk.inspect({},2))
   assert.equal(output(5).after,2.28)

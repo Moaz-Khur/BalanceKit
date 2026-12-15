@@ -9,6 +9,8 @@ Start with a reproducible pacing problem. Can you find a small economy where the
 
 ## Useful first projects
 
+When changing protocol behavior, install the optional development dependency with `npm install --no-save --package-lock=false @modelcontextprotocol/sdk@1` and run `node scripts/mcp-smoke.cjs`. This checks every tool through an independent stdio client. Run the [browser checks](docs/editor.md#browser-verification) for UI work.
+
 1. Add a flat-price tutorial where the opening upgrade is the slowest. Provide a failing example and a corrected config.
 2. Add an accessible CSV download of the player replay and test the elapsed time total.
 3. Add a chart alternative listing P10, median and P90 together for keyboard users.

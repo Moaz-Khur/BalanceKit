@@ -1,5 +1,11 @@
 # Changes
 
+## 0.7.0 · Scenario tools for MCP
+
+- Eight new read-only tools join the original five. Load examples, filter and replay players, analyze combat and loot, tune a parameter and compare candidates against the original tests.
+- Connect agent generates a prompt for the currently open workspace.
+- The CLI, browser and local MCP server share one deterministic engine. No model or key required to simulate.
+
 ## 0.6.0 · Player behavior and progression
 
 - Explore Summit Trail. Branch on player preferences and available funds. Set level cost curves and progression multipliers.

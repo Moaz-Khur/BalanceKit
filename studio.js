@@ -62,7 +62,6 @@
   }
   function switchMode(studio){
     el('classic').hidden=studio
-    el('agents').hidden=studio
     el('studio').hidden=!studio
     el('classicMode').setAttribute('aria-pressed',String(!studio))
     el('studioMode').setAttribute('aria-pressed',String(studio))
@@ -72,6 +71,11 @@
   on('classicMode',()=>switchMode(false))
   on('studioMode',()=>{switchMode(true);reveal()})
   const about=el('about').onclick
+  const quarryAgents=el('agents').onclick
+  on('agents',()=>{
+    quarryAgents()
+    if(!el('studio').hidden)el('prompt').value='Use BalanceKit run_scenario with the following project object. Explain failed checks, inspect a relevant player with find_players and replay_scenario, then suggest a change using tune_scenario. Verify it with compare_scenarios against the original checks. Leave my files unchanged. Project JSON: '+JSON.stringify(s)
+  })
   on('about',()=>el('studio').hidden?about():dialog('Scenario editor','<p>Choose a node to inspect it. Drag to move it, or use Alt + arrow keys while it has focus. Use the route menus to reconnect nodes. A dashed line follows a defeat.</p><p>Insert an event after any node. Project data lets you edit currencies, player profiles and checks together. Run the scenario after changing a value.</p><p>Results use a seeded model. Times for the full run include only finishers. Node times include every visitor. Save JSON before closing.</p>'))
   on('openProject',()=>{
     dialog('Open a scenario','<p>Choose a built-in project or a saved scenario file.</p><button id="openHarbor">Tideglass Harbor</button><button id="openMill">River Mill</button><button id="openSummit">Summit Trail</button><button id="fromDisk">Import JSON</button>')

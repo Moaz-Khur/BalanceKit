@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Minimal local MCP stdio endpoint. No project filesystem or network access.
 const bk=require('./core')
+const registry=require('./scenario-tools')
 const protocols=['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
 const fields=Object.fromEntries(Object.entries(bk.bounds).map(([k,[minimum,maximum]])=>
   [k,{type:bk.integers.includes(k)?'integer':'number',minimum,maximum,default:bk.defaults[k]}]))
@@ -19,6 +20,7 @@ const tools=Object.entries(actions).map(([name,[description]])=>{
   if(name==='compare_versions'){ properties.candidate=schema; required.push('candidate') }
   return {name,description,inputSchema:{type:'object',properties,required,additionalProperties:false},annotations:{readOnlyHint:true}}
 })
+for(const {invoke,...tool} of registry)tools.push({...tool,annotations:{readOnlyHint:true,destructiveHint:false,openWorldHint:false}})
 function send(msg){process.stdout.write(JSON.stringify({jsonrpc:'2.0',...msg})+'\n')}
 function handle(msg){
   if(!msg||msg.jsonrpc!=='2.0'||typeof msg.method!=='string') return send({id:null,error:{code:-32600,message:'Invalid request'}})
@@ -37,7 +39,8 @@ function handle(msg){
      Object.keys(args).some(k=>!Object.hasOwn(tool.inputSchema.properties,k)))
     return send({id,error:{code:-32602,message:'Invalid tool or arguments'}})
   try{
-    const output=actions[tool.name][1](args.config,args.id,args.candidate)
+    const scenarioTool=registry.find(t=>t.name===tool.name)
+    const output=scenarioTool?scenarioTool.invoke(args):actions[tool.name][1](args.config,args.id,args.candidate)
     send({id,result:{content:[{type:'text',text:JSON.stringify(output)}]}})
   }catch(e){send({id,result:{isError:true,content:[{type:'text',text:e.message}]}})}
 }
