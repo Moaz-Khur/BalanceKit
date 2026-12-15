@@ -29,6 +29,8 @@ Use an object with version 1, a title (1–80 characters), a 32-bit unsigned see
 | Type | Fields | Behavior |
 | --- | --- | --- |
 | upgrade | currency, cost, multiplier | Save until affordable, deduct cost and multiply that currency’s rate. An unreachable purchase blocks. Waiting beyond patience ends the run after the patience interval. |
+| progression | currency, levels, base, growth, multiplier | Each level starting at one costs ceil(base × growth^(level−1)). Each completed purchase multiplies the earning rate. Patience applies separately per level. A failure stops progression. |
+| choice | currency, cost, appeal | If affordable, take the optional route with probability min(1, appeal × profile preference). Accepting spends cost and follows next. Otherwise follow fail immediately without spending. Omitted routes end successfully. |
 | prestige | currency, cost, multiplier | Pay as above. Multiply the permanent rate factor, restore initial wallets, and reapply the permanent factor to all original profile rates. |
 | offline | duration, cap, efficiency | Elapse duration seconds. Earn for min(duration, cap) × efficiency seconds. |
 | combat | health, power, enemyHealth, enemyPower, critical, interval, currency, reward, optional fail | Each interval, the player acts first. A critical hit doubles damage. A surviving opponent responds. Win awards currency, loss takes fail or ends in defeat. No income during rounds. Health resets per encounter. |
@@ -72,3 +74,9 @@ Run `node cli.js combat examples/harbor.json reef examples/builds.json` or use `
 The model tracks the probability of still fighting after each turn by critical-hit count. Each turn costs one interval, including the opening and final turns. The player deals power × profile skill, doubled on a critical hit. If the opponent survives, the player loses enemyPower health. A win on the final possible turn counts. Health and critical events are independent across encounters.
 
 Each profile reports cumulative win probability by turn (curve), total win probability (win), mean duration of all outcomes (meanSeconds) and median and P90 durations among wins (p50WinSeconds and p90WinSeconds). When victory is impossible, win durations are null. The overall win fraction and mean duration use the project's initial profile weights. If earlier nodes filter visitors, the observed success fraction in run may differ. Use inspect to examine the actual route and individual critical hits.
+
+## Trace a behavior
+
+Try `node cli.js find examples/summit.json defeated Climber ridge` or use `sim.findPlayers(project, {outcome:'defeated', profile:'Climber', node:'ridge'})`. All options are optional in the library. The result includes a total and the first 25 matches by player ID. Set limit between 1 and 200. Inspect a returned ID with `node cli.js inspect examples/summit.json 47`, substituting that ID for 47.
+
+The optional profile preference (0–1, default 0.5) models interest in taking a choice. The event reason distinguishes declined, unaffordable and accepted. Choice success measures acceptance. Progression events include a breakdown of completed levels and the last attempted level. A blocked player cannot earn a required resource, an abandoned player hit their patience limit and a defeated player lost without a fallback. These behaviors are model inputs and outcomes, not measurements of actual player retention.

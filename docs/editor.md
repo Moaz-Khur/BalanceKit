@@ -11,6 +11,8 @@ Open **Scenario editor** from the browser or the offline file. Both work without
 
 ## Change the graph
 
+Try **Open → Summit Trail → Players → Find player**. Filter by result, profile or visited node. Choose a matching ID to replay it. Expand training details for individual level costs and waits. The optional route at fork uses each profile’s preference. Edit the profile in Project data. A dashed path from a choice shows the skipped route.
+
 Select a node and use Insert after, Insert on loss, or Insert at start. The inserted node reconnects to the existing path. Select a new destination from the route list to change the connection. Keep all nodes reachable and avoid cycles. For a larger rewire, edit Project data as one transaction. A failed validation leaves the prior version intact.
 
 Use drag or Alt + arrow keys on a focused node to reposition it. Fit zooms out. Auto layout clears manual positions. Undo stores the previous 80 revisions. Renaming a node rewrites references but changes that node's random stream. A node referenced by a test requires removing or redirecting the test before deletion.

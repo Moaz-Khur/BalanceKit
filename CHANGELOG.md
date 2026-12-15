@@ -1,5 +1,11 @@
 # Changes
 
+## 0.6.0 · Player behavior and progression
+
+- Explore Summit Trail. Branch on player preferences and available funds. Set level cost curves and progression multipliers.
+- Find players by outcome, route and profile. Inspect level purchases, encounter turns and drop counts in replay.
+- Use the find CLI command or findPlayers library function to reproduce the filtered results.
+
 ## 0.5.0 · Visual scenario editor
 
 - Open Scenario editor in the web demo or offline download. Insert and move nodes, wire alternate routes and undo changes.

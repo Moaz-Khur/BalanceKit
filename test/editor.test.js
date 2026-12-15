@@ -54,6 +54,6 @@ test('all node templates can be inserted into a one-currency project',()=>{
   s.checks=[s.checks[0]]
   const h=editor.create(s)
   for(const type of Object.keys(sim.fields))h.insert('pier',type)
-  assert.equal(h.project.nodes.length,6)
+  assert.equal(h.project.nodes.length,1+Object.keys(sim.fields).length)
   assert.doesNotThrow(()=>sim.run(h.project))
 })

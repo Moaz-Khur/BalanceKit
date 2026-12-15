@@ -20,6 +20,10 @@ Run `node cli.js loot examples/harbor.json cache` to see how a 3% base drop chan
 
 Run `node cli.js combat examples/harbor.json reef examples/builds.json` to compare three characters in the same encounter. The Sprinter wins about 68% of the time in this model and averages seven seconds per encounter. The Guardian wins every matchup and averages 19 seconds. [Inspect the assumptions](docs/scenarios.md#character-matchups) before applying the comparison to your game.
 
+## Replay an abandonment
+
+Choose **Open → Summit Trail** in the scenario editor. Open **Players → Find player** and filter by abandoned. Inspect a player's route and expand the training details. This fixture intentionally fails its completion goal despite passing its early progression check. [Run the same query from the command line](docs/scenarios.md#trace-a-behavior).
+
 ## Can you spot the bad upgrade?
 
 1. Crystal Quarry starts with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.

@@ -74,7 +74,8 @@
   const about=el('about').onclick
   on('about',()=>el('studio').hidden?about():dialog('Scenario editor','<p>Choose a node to inspect it. Drag to move it, or use Alt + arrow keys while it has focus. Use the route menus to reconnect nodes. A dashed line follows a defeat.</p><p>Insert an event after any node. Project data lets you edit currencies, player profiles and checks together. Run the scenario after changing a value.</p><p>Results use a seeded model. Times for the full run include only finishers. Node times include every visitor. Save JSON before closing.</p>'))
   on('openProject',()=>{
-    dialog('Open a scenario','<p>Choose a built-in project or a saved scenario file.</p><button id="openHarbor">Tideglass Harbor</button><button id="openMill">River Mill</button><button id="fromDisk">Import JSON</button>')
+    dialog('Open a scenario','<p>Choose a built-in project or a saved scenario file.</p><button id="openHarbor">Tideglass Harbor</button><button id="openMill">River Mill</button><button id="openSummit">Summit Trail</button><button id="fromDisk">Import JSON</button>')
+    on('openSummit',()=>open(samples.summit))
     on('openHarbor',()=>open(samples.harbor))
     on('openMill',()=>open(samples.mill))
     on('fromDisk',()=>el('scenarioFile').click())
@@ -123,17 +124,17 @@
   }
   on('insertFirst',()=>insert(null))
   function inspector(){
-    const n=node()
+    const n=node(),branch=['choice','combat'].includes(n.type)
     const names=s.nodes.filter(row=>row!==n).map(row=>row.id)
-    const route=(key,label)=>'<label>'+label+'<select id="port-'+key+'"><option value="">'+(key==='next'?'Finish':'Defeat')+'</option>'+select(names,n[key])+'</select></label>'
+    const route=(key,label)=>'<label>'+label+'<select id="port-'+key+'"><option value="">'+(key==='fail'&&n.type==='combat'?'Defeat':'Finish')+'</option>'+select(names,n[key])+'</select></label>'
     const fieldLabels={duration:'Duration (s)',cap:'Offline cap (s)',interval:'Turn (s)',critical:'Critical chance',enemyHealth:'Enemy health',enemyPower:'Enemy power'}
     const f=Object.keys(sim.fields[n.type])
     el('inspector').innerHTML='<h2>Inspector</h2><label>Name<input id="nodeId" maxlength="32"></label>'+
       (n.currency?'<label>Currency<select id="nodeCurrency">'+select(s.currencies.map(c=>c.name),n.currency)+'</select></label>':'')+
       f.map(k=>numeric('edit-'+k,fieldLabels[k]||k[0].toUpperCase()+k.slice(1),n[k])).join('')+
       (n.items?'<button id="editDrops">Edit '+n.items.length+' drops</button>':'')+
-      '<h3>Routes</h3>'+route('next',n.type==='combat'?'Win':'Next')+(n.type==='combat'?route('fail','Lose'):'')+
-      '<div class="tools"><button id="insert">Insert after</button>'+(n.type==='combat'?'<button id="onLoss">Insert on loss</button>':'')+
+      '<h3>Routes</h3>'+route('next',n.type==='combat'?'Win':branch?'Accept':'Next')+(branch?route('fail',n.type==='combat'?'Lose':'Skip'):'')+
+      '<div class="tools"><button id="insert">Insert after</button>'+(branch?'<button id="onLoss">Insert alternate</button>':'')+
       '<button id="remove">Remove</button></div><h3>Simulation</h3>'+numeric('simPlayers','Players',s.players)+numeric('simSeed','Seed',s.seed)+
       '<button id="editChecks">Edit checks</button>'
     el('nodeId').value=n.id
@@ -144,7 +145,7 @@
     for(const key of ['next','fail'])if(el('port-'+key))el('port-'+key).onchange=e=>mutate(()=>history.connect(n.id,key,e.target.value))
     for(const [id,key] of [['simPlayers','players'],['simSeed','seed']])el(id).onchange=e=>mutate(()=>history.change(d=>{d[key]=e.target.valueAsNumber}))
     on('insert',()=>insert(n.id,'next'))
-    if(n.type==='combat')on('onLoss',()=>insert(n.id,'fail'))
+    if(branch)on('onLoss',()=>insert(n.id,'fail'))
     on('remove',()=>{if(mutate(()=>history.remove(n.id)))reveal()})
     on('editChecks',()=>editData('Balance checks',s.checks,(d,v)=>{d.checks=v}))
     if(n.items)on('editDrops',()=>editData('Loot table',n.items,(d,v)=>{d.nodes.find(row=>row.id===n.id).items=v}))
@@ -207,7 +208,7 @@
       b.dataset.node=n.id
       b.setAttribute('aria-pressed',String(n.id===selected))
       const fail=report?.checks.some(c=>c.node===n.id&&!c.pass)
-      const summary={combat:n.enemyHealth+' HP',upgrade:n.cost+' '+n.currency,prestige:'Reset × '+n.multiplier,offline:sec(n.duration),loot:n.pulls+' draws'}[n.type]
+      const summary={combat:n.enemyHealth+' HP',upgrade:n.cost+' '+n.currency,prestige:'Reset × '+n.multiplier,offline:sec(n.duration),loot:n.pulls+' draws',choice:n.cost+' '+n.currency,progression:n.levels+' levels'}[n.type]
       b.innerHTML='<small>'+n.type+(fail?' · <span class="bad">Failed</span>':'')+'</small><strong>'+esc(n.id)+'</strong><small>'+esc(summary)+'</small>'
       b.title=n.id+' · '+summary
       const place=()=>{b.style.left=pos.x+'px';b.style.top=pos.y+'px'}
@@ -245,6 +246,31 @@
   }
   for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>{view=b.dataset.view;showResults()}
   const output=el('results')
+  function findReplay(){
+    function filter(label,key,list){
+      return '<label>'+label+' <select id="'+key+'"><option value="">Any</option>'+select(list)+'</select></label>'
+    }
+    dialog('Find a player','<div class="tools">'+filter('Outcome','outcome',['abandoned','defeated','finished','blocked'])+
+      filter('Profile','profile',s.profiles.map(p=>p.name))+filter('Visited','visited',s.nodes.map(n=>n.id))+
+      '<button id="query">Find</button></div><div id="matches"></div>')
+    on('query',()=>{
+      const options={}
+      for(const [id,k] of [['outcome','outcome'],['profile','profile'],['visited','node']])if(el(id).value)options[k]=el(id).value
+      const {players,total}=sim.findPlayers(s,options)
+      el('matches').innerHTML='<p>Showing '+players.length+' of '+total+' matches</p>'+
+        table(['Player','Profile','Result','Last node'],players.map(p=>['<button data-player="'+p.id+'">#'+p.id+'</button>',esc(p.profile),p.outcome,esc(p.last)]))
+      for(const b of el('matches').querySelectorAll('button'))b.onclick=()=>{player=+b.dataset.player;el('close').click();showResults()}
+    })
+  }
+  function traceDetails(trace){
+    return trace.events.map(e=>{
+      let body=''
+      if(e.levels)body=table(['Level','Cost','Wait','Rate','Reached'],e.levels.map(l=>[l.level,num(l.cost),sec(l.seconds),num(l.rate),verdict(l.success)]))
+      if(e.timeline)body=table(['Turn','Critical','Health','Opponent'],e.timeline.map(t=>[t.round,t.critical?'Yes':'No',num(t.health),num(t.enemy)]))
+      if(e.drops)body=table(['Item','Quantity'],s.nodes.find(n=>n.id===e.id).items.map((item,i)=>[esc(item.name),e.drops[i]]))
+      return body?'<details><summary>'+esc(e.id)+' details</summary>'+body+'</details>':''
+    }).join('')
+  }
   function showResults(){
     for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===view))
     el('reportSave').disabled=!report
@@ -259,8 +285,10 @@
     if(view==='players'){
       player=Math.min(player,s.players)
       const trace=sim.inspect(s,player)
-      output.innerHTML='<div class="tools">'+numeric('traceId','Player ',player)+'<span>'+esc(trace.profile)+' · '+trace.outcome+' · '+sec(trace.elapsed)+'</span></div>'+
-        table(['Node','Time','Elapsed','Balances'],trace.events.map(e=>[jump(e.id),sec(e.seconds),sec(e.elapsed),Object.entries(e.wallet).map(([k,v])=>num(v)+' '+esc(k)).join(' / ')]))
+      output.innerHTML='<div class="tools">'+numeric('traceId','Player ',player)+'<span>'+esc(trace.profile)+' · '+trace.outcome+' · '+sec(trace.elapsed)+'</span><button id="findPlayer">Find player</button></div>'+
+        table(['Node','Result','Time','Elapsed','Balances'],trace.events.map(e=>[jump(e.id),e.reason||(e.success?'Complete':'Failed'),sec(e.seconds),sec(e.elapsed),Object.entries(e.wallet).map(([k,v])=>num(v)+' '+esc(k)).join(' / ')]))+
+        traceDetails(trace)+'<details><summary>All profiles</summary>'+table(['Profile','Players','Finished','Median'],report.profiles.map(p=>[esc(p.name),p.players,p.finished,sec(p.finish?.p50)]))+'</details>'
+      on('findPlayer',findReplay)
       el('traceId').onchange=e=>{player=Math.max(1,Math.floor(+e.target.value)||1);showResults()}
     }
     if(view==='detail'){

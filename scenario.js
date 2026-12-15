@@ -26,6 +26,8 @@
   const purchase={cost:[0,1e9],multiplier:[0.1,10]}
   const fields={
     upgrade:purchase,prestige:purchase,
+    choice:{cost:[0,1e9],appeal:[0,5]},
+    progression:{levels:[1,100,true],base:[1,1e9],growth:[1,3],multiplier:[1,3]},
     offline:{duration:[0,31536000],cap:[0,31536000],efficiency:[0,1]},
     combat:{health:[1,1e6],power:[0.01,1e6],enemyHealth:[1,1e6],enemyPower:[0.01,1e6],
       critical:[0,1],interval:[0.01,600],reward:[0,1e9]},
@@ -51,7 +53,8 @@
       num(c.initial,0,1e9,'initial')
     }
     for(const p of s.profiles){
-      record(p,['name','weight','activity','skill','patience'],'profile')
+      record(p,['name','weight','activity','skill','patience','preference'],'profile')
+      if('preference' in p)num(p.preference,0,1,'preference')
       num(p.weight,0.001,1e6,'profile weight')
       num(p.activity,0.01,5,'activity')
       num(p.skill,0.01,5,'skill')
@@ -63,13 +66,17 @@
       insist(typeof n.type==='string'&&Object.hasOwn(fields,n.type),'Unknown node type at '+n.id)
       const spec=fields[n.type]
       const allowed=['id','type','next','x','y',...Object.keys(spec)]
-      if(n.type==='combat')allowed.push('fail')
+      if(['choice','combat'].includes(n.type))allowed.push('fail')
       if(n.type==='loot')allowed.push('items')
       if(n.type!=='loot'&&n.type!=='offline'){currency(n);allowed.push('currency')}
       record(n,allowed,n.id)
       for(const [key,[min,max,int]] of Object.entries(spec))num(n[key],min,max,n.id+'.'+key,int)
       for(const key of ['x','y'])if(key in n)num(n[key],0,20000,key)
       for(const key of ['next','fail'])if(key in n)insist(ids.has(n[key]),'Broken '+key+' link from '+n.id)
+      if(n.type==='progression'){
+        insist(Number.isSafeInteger(Math.ceil(n.base*n.growth**(n.levels-1))),'Final level cost exceeds numeric precision')
+        work+=n.levels
+      }
       if(n.type==='loot'){
         list(n.items,32,'Loot table')
         named(n.items,'name')
@@ -162,21 +169,31 @@
       if(n.type==='offline'){
         e.seconds=n.duration
         accrue(Math.min(n.duration,n.cap)*n.efficiency)
-      }else if(n.type==='upgrade'||n.type==='prestige'){
-        const missing=Math.max(0,n.cost-wallet[k])
-        if(missing>0&&!rates[k]){
-          e.success=false
-          outcome='blocked'
-        }else{
-          const wait=missing?missing/rates[k]:0
-          e.seconds=Math.min(wait,profile.patience)
-          accrue(e.seconds)
-          if(wait>profile.patience){
-            outcome='abandoned'
+      }else if(n.type==='choice'){
+        const affordable=wallet[k]>=n.cost
+        e.chance=Math.min(1,(profile.preference??0.5)*n.appeal)
+        e.success=affordable&&rng()<e.chance
+        e.reason=e.success?'accepted':affordable?'declined':'unaffordable'
+        if(e.success){
+          wallet[k]-=n.cost
+          ledger[k].spent+=n.cost
+        }else cursor=n.fail
+      }else if(['upgrade','prestige','progression'].includes(n.type)){
+        if(n.levels&&detailed)e.levels=[]
+        for(let i=0;i<(n.levels??1);i++){
+          const cost=n.levels?Math.ceil(n.base*n.growth**i):n.cost
+          const missing=Math.max(0,cost-wallet[k])
+          const blocked=missing>0&&!rates[k]
+          const wait=missing&&!blocked?missing/rates[k]:0
+          const seconds=Math.min(wait,profile.patience)
+          e.seconds+=seconds
+          accrue(seconds)
+          if(blocked||wait>profile.patience){
+            outcome=blocked?'blocked':'abandoned'
             e.success=false
           }else{
-            wallet[k]=Math.max(0,wallet[k]-n.cost)
-            ledger[k].spent+=n.cost
+            wallet[k]=Math.max(0,wallet[k]-cost)
+            ledger[k].spent+=cost
             if(n.type==='prestige'){
               prestige*=n.multiplier
               for(const c of s.currencies){
@@ -186,6 +203,9 @@
               }
             }else rates[k]*=n.multiplier
           }
+          insist(Number.isFinite(rates[k]),'Rate exceeds numeric precision')
+          if(e.levels)e.levels.push({level:i+1,cost,seconds,success:e.success,rate:rates[k]})
+          if(!e.success)break
         }
       }else if(n.type==='combat'){
         let hp=n.health,enemy=n.enemyHealth,hits=0
@@ -403,7 +423,25 @@
     }
     return {...best,results}
   }
-  const api={compile,run:s=>evaluate(compile(s)),inspect,optimize,loot,combat,fields}
+  function findPlayers(s,filter={}){
+    const plan=compile(s)
+    record(filter,['profile','node','outcome','limit'],'filter')
+    const {profile,node,outcome,limit=25}=filter
+    if(profile!==undefined)insist(s.profiles.some(p=>p.name===profile),'Unknown profile')
+    if(node!==undefined)insist(plan.nodes.has(node),'Unknown route node')
+    if(outcome!==undefined)insist(['finished','abandoned','blocked','defeated'].includes(outcome),'Unknown outcome')
+    num(limit,1,200,'limit',true)
+    const players=[]
+    let total=0
+    for(let id=1;id<=s.players;id++){
+      const t=play(plan,id,false)
+      if(profile&&profile!==t.profile||outcome&&outcome!==t.outcome||node&&!t.events.some(e=>e.id===node))continue
+      total++
+      if(players.length<limit)players.push({id,profile:t.profile,outcome:t.outcome,elapsed:t.elapsed,last:t.events.at(-1).id})
+    }
+    return {total,players}
+  }
+  const api={compile,run:s=>evaluate(compile(s)),inspect,findPlayers,optimize,loot,combat,fields}
   if(typeof module!=='undefined')module.exports=api
   else root.Scenario=api
 })(globalThis)

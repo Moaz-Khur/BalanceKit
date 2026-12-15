@@ -1,6 +1,6 @@
 {
   "name": "balancekit-quarry",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Catch pacing regressions in incremental games with deterministic player simulations",
   "license": "MIT",
   "main": "./core.js",

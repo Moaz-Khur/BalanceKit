@@ -1,0 +1,52 @@
+const {test}=require('node:test')
+const assert=require('node:assert/strict')
+const sim=require('../scenario')
+const summit=require('../examples/summit.json')
+const project=()=>structuredClone(summit)
+test('level curve charges earned XP and compounds earning rates',()=>{
+  const s=project()
+  s.profiles=[{...s.profiles[0],activity:1}]
+  const e=sim.inspect(s,1).events[0]
+  assert.deepEqual(e.levels.map(l=>l.cost),[16,24,36])
+  assert.deepEqual(e.levels.map(l=>l.seconds),[16,20,25])
+  assert.equal(e.seconds,61)
+  assert.equal(e.wallet.XP,0)
+  assert.equal(e.rates.XP,1.728)
+})
+test('decision needs both funds and interest, declined choices cost nothing',()=>{
+  const s=project()
+  s.profiles.forEach(p=>p.preference=1)
+  const yes=sim.inspect(s,1)
+  assert.equal(yes.events[1].reason,'accepted')
+  assert.equal(yes.events[1].wallet.Tickets,yes.events[0].wallet.Tickets-15)
+  s.nodes[1].cost=100000
+  assert.equal(sim.inspect(s,1).events[1].reason,'unaffordable')
+  s.nodes[1].cost=1
+  s.profiles.forEach(p=>p.preference=0)
+  const no=sim.inspect(s,1)
+  assert.equal(no.events[1].reason,'declined')
+  assert.equal(no.events[1].wallet.Tickets,no.events[0].wallet.Tickets)
+  assert.equal(no.events[2].id,'trail')
+})
+test('player search matches cohort outcomes and filters by profile and route',()=>{
+  const r=sim.run(summit)
+  assert.ok(r.outcomes.abandoned>0)
+  assert.ok(r.outcomes.defeated>0)
+  const ids=sim.findPlayers(summit,{outcome:'defeated',node:'ridge'})
+  assert.equal(ids.total,r.outcomes.defeated)
+  for(const i of ids.players)assert.equal(sim.inspect(summit,i.id).outcome,'defeated')
+  const hikers=sim.findPlayers(summit,{profile:'Hiker',node:'ridge'})
+  const climbers=sim.findPlayers(summit,{profile:'Climber',node:'ridge'})
+  assert.ok(climbers.total>hikers.total)
+  assert.throws(()=>sim.findPlayers(summit,{profile:'invalid'}))
+  assert.throws(()=>sim.findPlayers(summit,{limit:-1}))
+})
+test('abandonment interrupts the current level without giving a free level',()=>{
+  const s=project()
+  s.profiles=[{...s.profiles[0],activity:1,patience:18}]
+  const t=sim.inspect(s,1)
+  assert.equal(t.elapsed,34)
+  assert.equal(t.events[0].levels[1].success,false)
+  assert.equal(t.wallet.XP,18*1.2)
+  assert.equal(t.ledger.XP.spent,16)
+})

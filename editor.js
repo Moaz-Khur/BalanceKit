@@ -33,6 +33,8 @@
   function template(type,currency){
     switch(type){
       case 'upgrade':return {currency,cost:50,multiplier:1.2}
+      case 'progression':return {currency,base:20,levels:5,growth:1.5,multiplier:1.2}
+      case 'choice':return {currency,cost:0,appeal:1}
       case 'prestige':return {currency,cost:200,multiplier:2}
       case 'offline':return {duration:300,cap:120,efficiency:0.5}
       case 'combat':return {health:30,power:10,enemyHealth:50,enemyPower:6,critical:.15,interval:1,currency,reward:50}
@@ -41,7 +43,7 @@
     }
   }
   function link(row,port,to){
-    if(port!=='next'&&!(port==='fail'&&row.type==='combat'))throw Error('Invalid output')
+    if(port!=='next'&&!(port==='fail'&&['combat','choice'].includes(row.type)))throw Error('Invalid output')
     if(to)row[port]=to
     else delete row[port]
   }

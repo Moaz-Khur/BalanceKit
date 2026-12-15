@@ -259,5 +259,107 @@ globalThis.samples = {
       "critical": 0.17,
       "interval": 2
     }
-  ]
+  ],
+  "summit": {
+    "version": 1,
+    "title": "Summit Trail",
+    "players": 1000,
+    "seed": 109,
+    "start": "training",
+    "currencies": [
+      {
+        "name": "Tickets",
+        "initial": 5,
+        "rate": 0.25
+      },
+      {
+        "name": "XP",
+        "initial": 0,
+        "rate": 1
+      }
+    ],
+    "profiles": [
+      {
+        "name": "Hiker",
+        "weight": 6,
+        "activity": 0.8,
+        "skill": 1,
+        "patience": 180,
+        "preference": 0.15
+      },
+      {
+        "name": "Climber",
+        "weight": 4,
+        "activity": 1.4,
+        "skill": 1.2,
+        "patience": 90,
+        "preference": 0.9
+      }
+    ],
+    "nodes": [
+      {
+        "id": "training",
+        "type": "progression",
+        "currency": "XP",
+        "levels": 3,
+        "base": 16,
+        "growth": 1.5,
+        "multiplier": 1.2,
+        "next": "fork"
+      },
+      {
+        "id": "fork",
+        "type": "choice",
+        "currency": "Tickets",
+        "cost": 15,
+        "appeal": 1,
+        "next": "ridge",
+        "fail": "trail"
+      },
+      {
+        "id": "ridge",
+        "type": "combat",
+        "health": 30,
+        "power": 10,
+        "enemyHealth": 64,
+        "enemyPower": 6,
+        "critical": 0.3,
+        "interval": 3,
+        "reward": 65,
+        "currency": "XP",
+        "next": "summit"
+      },
+      {
+        "id": "trail",
+        "type": "offline",
+        "duration": 145,
+        "cap": 60,
+        "efficiency": 1,
+        "next": "summit"
+      },
+      {
+        "id": "summit",
+        "type": "upgrade",
+        "currency": "XP",
+        "cost": 350,
+        "multiplier": 2
+      }
+    ],
+    "checks": [
+      {
+        "metric": "completion",
+        "min": 0.9
+      },
+      {
+        "metric": "reach",
+        "node": "ridge",
+        "min": 0.25
+      },
+      {
+        "metric": "p90",
+        "node": "training",
+        "max": 90
+      }
+    ]
+  }
 }
