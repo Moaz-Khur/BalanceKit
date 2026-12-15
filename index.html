@@ -39,6 +39,7 @@
 <button id="settings">Project data</button><span class="spacer"></span>
 <button id="runProject" class="primary">Run scenario</button>
 </div>
+<div id="checkBanner" tabindex="-1"><div role="status"><strong id="headline"></strong><span id="delta"></span></div><button id="fix">Fix it</button></div>
 <div id="workbench">
 <section class="stage">
 <div class="tools flowTools"><strong>Scenario flow</strong><span id="nodeCount"></span>
@@ -51,10 +52,11 @@
 </section>
 <aside id="inspector" aria-label="Node inspector"></aside>
 </div>
-<footer class="bar"><div id="notice" role="status"></div><span class="spacer"></span><span class="version">v0.9</span></footer>
+<footer class="bar"><div id="notice" role="status"></div><span class="spacer"></span><span class="version">v1.0</span></footer>
 <input id="scenarioFile" type="file" accept=".json" hidden>
 </main>
 <dialog aria-labelledby="heading"><div class="line"><h2 id="heading"></h2><button aria-label="Close" id="close">×</button></div><div id="body"></div></dialog>
 <script src="ui.js"></script>
-<script src="core.js"></script><script src="app.js"></script>
-<script src="scenario.js"></script><script src="exchange.js"></script><script src="editor.js"></script><script src="samples.js"></script><script src="studio.js"></script></body></html>
+<div id="percentileHelp" role="tooltip" hidden>P90 means 90% of recorded times were this short or shorter. The slowest 10% can take longer.</div>
+<script src="scenario.js"></script><script src="core.js"></script><script src="app.js"></script>
+<script src="exchange.js"></script><script src="editor.js"></script><script src="samples.js"></script><script src="studio.js"></script></body></html>

@@ -26,6 +26,8 @@ class Probe {
     }
     static void Check(bool value){if(!value)throw new Exception("Adapter check failed");}
     static void Main(){
+        var yard=Load("foundry.balancekit").Get("yard");
+        Check(yard.limit==30 && yard.buildings[1].income==12 && yard.buildings[0].name=="Miner");
         var harbor=Load("harbor.balancekit");
         var summit=Load("summit.balancekit");
         Check(harbor.Get("reef").Route()=="cache");

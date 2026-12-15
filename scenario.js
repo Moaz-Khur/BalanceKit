@@ -25,6 +25,7 @@
   }
   const purchase={cost:[0,1e9],multiplier:[0.1,10]}
   const fields={
+    market:{duration:[1,31536000],limit:[1,100,true]},
     upgrade:purchase,prestige:purchase,
     choice:{cost:[0,1e9],appeal:[0,5]},
     progression:{levels:[1,100,true],base:[1,1e9],growth:[1,3],multiplier:[1,3]},
@@ -53,7 +54,9 @@
       num(c.initial,0,1e9,'initial')
     }
     for(const p of s.profiles){
-      record(p,['name','weight','activity','skill','patience','preference'],'profile')
+      record(p,['name','weight','activity','skill','patience','preference','variation','policy'],'profile')
+      if('variation' in p)num(p.variation,0,.9,'activity variation')
+      if('policy' in p)insist(['cheapest','payback','save','greedy'].includes(p.policy),'Unknown policy')
       if('preference' in p)num(p.preference,0,1,'preference')
       num(p.weight,0.001,1e6,'profile weight')
       num(p.activity,0.01,5,'activity')
@@ -67,6 +70,20 @@
       const spec=fields[n.type]
       const allowed=['id','type','next','x','y',...Object.keys(spec)]
       if(['choice','combat'].includes(n.type))allowed.push('fail')
+      if(n.type==='market'){
+        allowed.push('buildings')
+        list(n.buildings,16,'Buildings')
+        named(n.buildings,'name')
+        for(const b of n.buildings){
+          record(b,['name','cost','income','cap','growth'],'building')
+          num(b.cost,1,1e9,'cost')
+          num(b.income,.01,1e6,'income')
+          num(b.cap,1,100,'cap',true)
+          num(b.growth,1,3,'growth')
+          insist(Number.isSafeInteger(Math.ceil(b.cost*b.growth**(Math.min(b.cap,n.limit)-1))),'Building price exceeds numeric precision')
+        }
+        work+=n.limit*n.buildings.length
+      }
       if(n.type==='loot')allowed.push('items')
       if(n.type!=='loot'&&n.type!=='offline'){currency(n);allowed.push('currency')}
       record(n,allowed,n.id)
@@ -146,10 +163,11 @@
   }
   function play({s,nodes},id,detailed){
     const profile=s.profiles[weighted(s.profiles,stream(s.seed,id,'#profile')())]
+    const activity=profile.activity*(1+(profile.variation??0)*(2*stream(s.seed,id,'#activity')()-1))
     const wallet={},rates={},ledger={},events=[]
     for(const {name,initial,rate} of s.currencies){
       wallet[name]=initial
-      rates[name]=rate*profile.activity
+      rates[name]=rate*activity
       ledger[name]={earned:0,spent:0,reset:0}
     }
     function add(name,value){
@@ -166,7 +184,36 @@
       const e={id:cursor,seconds:0,success:true}
       cursor=n.next
       const k=n.currency
-      if(n.type==='offline'){
+      if(n.type==='market'){
+        e.units=n.buildings.map(()=>0)
+        e.policy=profile.policy??'payback'
+        if(detailed)e.purchases=[]
+        for(let step=0;step<n.limit;step++){
+          let best=null
+          for(const [i,b] of n.buildings.entries()){
+            if(e.units[i]>=b.cap)continue
+            const cost=Math.ceil(b.cost*b.growth**e.units[i])
+            const wait=cost<=wallet[k]?0:(cost-wallet[k])/rates[k]
+            const remaining=n.duration-e.seconds-wait
+            if(remaining<=0||wait>profile.patience)continue
+            const gain=b.income*activity*prestige
+            const score={cheapest:-cost,payback:gain/cost,save:gain,greedy:remaining*gain-cost}[e.policy]
+            if(e.policy==='greedy'&&score<=0)continue
+            if(!best||score>best.score)best={i,cost,wait,gain,score}
+          }
+          if(!best)break
+          const {i,cost,wait,gain}=best
+          accrue(wait)
+          e.seconds+=wait
+          wallet[k]=Math.max(0,wallet[k]-cost)
+          ledger[k].spent+=cost
+          rates[k]+=gain
+          e.units[i]++
+          if(detailed)e.purchases.push({name:n.buildings[i].name,at:e.seconds,cost,owned:e.units[i],rate:rates[k]})
+        }
+        accrue(n.duration-e.seconds)
+        e.seconds=n.duration
+      }else if(n.type==='offline'){
         e.seconds=n.duration
         accrue(Math.min(n.duration,n.cap)*n.efficiency)
       }else if(n.type==='choice'){
@@ -199,7 +246,7 @@
               for(const c of s.currencies){
                 ledger[c.name].reset+=wallet[c.name]-c.initial
                 wallet[c.name]=c.initial
-                rates[c.name]=c.rate*profile.activity*prestige
+                rates[c.name]=c.rate*activity*prestige
               }
             }else rates[k]*=n.multiplier
           }
@@ -241,7 +288,7 @@
       events.push(e)
       if(outcome!=='finished')break
     }
-    return {id,profile:profile.name,outcome,elapsed,wallet,ledger,events}
+    return {id,profile:profile.name,activity,outcome,elapsed,wallet,ledger,events}
   }
   function inspect(s,id){
     const plan=compile(s)
@@ -352,7 +399,7 @@
   }
   function evaluate(plan,includeDistribution=false){
     const {s}=plan
-    const stats=new Map(s.nodes.map(n=>[n.id,{times:[],wins:0,drops:n.items?.map(()=>0)??null,hits:n.items?.map(()=>0)??null}]))
+    const stats=new Map(s.nodes.map(n=>[n.id,{times:[],units:n.buildings?.map(()=>0),wins:0,drops:n.items?.map(()=>0)??null,hits:n.items?.map(()=>0)??null}]))
     const profiles=new Map(s.profiles.map(p=>[p.name,{name:p.name,players:0,finished:0,times:[]}]))
     const ledger={},times=[],outcomes={finished:0,blocked:0,abandoned:0,defeated:0}
     for(const c of s.currencies)ledger[c.name]={initial:c.initial,earned:0,spent:0,reset:0,end:0}
@@ -366,6 +413,7 @@
         const a=stats.get(e.id)
         a.times.push(e.seconds)
         if(e.success)a.wins++
+        if(e.units)e.units.forEach((v,j)=>{a.units[j]+=v})
         if(e.drops)e.drops.forEach((v,j)=>{a.drops[j]+=v;if(v)a.hits[j]++})
       }
       for(const {name} of s.currencies){
@@ -375,7 +423,7 @@
     }
     for(const row of Object.values(ledger))for(const key of ['earned','spent','reset','end'])row[key]/=s.players
     const nodes=Array.from(stats,([id,a])=>({id,visits:a.times.length,reach:a.times.length/s.players,
-      success:a.times.length?a.wins/a.times.length:null,drops:a.drops,hits:a.hits,...percentiles(a.times)}))
+      success:a.times.length?a.wins/a.times.length:null,...(a.units?{units:a.units}:{}),drops:a.drops,hits:a.hits,...percentiles(a.times)}))
     const finish=percentiles(times),completion=times.length/s.players
     if(includeDistribution)for(const row of nodes){
       const values=stats.get(row.id).times
@@ -458,7 +506,26 @@
     return {baseline,candidate:result,completionChange:result.completion-baseline.completion,
       regressions,pass:regressions.length===0}
   }
-  const api={compile,run:s=>evaluate(compile(s)),distribute:s=>evaluate(compile(s),true),compare,inspect,findPlayers,optimize,loot,combat,fields}
+  function duration(value,exact=false){
+    if(value==null)return '—'
+    const seconds=exact?value:Math.round(value*10)/10
+    return seconds>=60?Math.floor(seconds/60)+'m '+Number((seconds%60).toPrecision(12))+'s':seconds+'s'
+  }
+  function failures(report){
+    const checks=report.checks??report.levels.map(l=>({node:'Level '+l.level,metric:'p90',value:l.p90,max:report.config.target,pass:l.p90<=report.config.target}))
+    return checks.filter(c=>!c.pass).map(c=>{
+      const name=c.node||'Project'
+      const label={p90:'P90 time',p50:'median time',completion:'completion',success:'success rate',reach:'reach',hit:(c.item||'')+' drop chance'}[c.metric]
+      const fmt=['p50','p90'].includes(c.metric)?duration:(v,exact)=>Number((100*v).toFixed(exact?12:2))+'%'
+      if(c.value==null)return {check:c,score:Infinity,message:name+' has no samples for '+label+'.'}
+      const low=c.value<c.min
+      const bound=low?c.min:c.max
+      const score=bound===0?Infinity:Math.abs(c.value-bound)/bound
+      const precise=fmt(bound)===fmt(c.value)
+      return {check:c,score,message:name+' '+label+' is '+fmt(c.value,precise)+', '+(low?'below the minimum of ':'above the limit of ')+fmt(bound,precise)+'.'}
+    }).sort((a,b)=>b.score-a.score)
+  }
+  const api={duration,failures,compile,run:s=>evaluate(compile(s)),distribute:s=>evaluate(compile(s),true),compare,inspect,findPlayers,optimize,loot,combat,fields}
   if(typeof module!=='undefined')module.exports=api
   else root.Scenario=api
 })(globalThis)

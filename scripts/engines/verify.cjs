@@ -12,7 +12,7 @@ function literal(value){
   if(typeof value==='object')return '{'+Object.entries(value).map(([k,v])=>'['+JSON.stringify(k)+']='+literal(v)).join(',')+'}'
   return JSON.stringify(value)
 }
-for(const name of ['harbor','summit']){
+for(const name of ['harbor','summit','foundry']){
   const data=encode(require('../../examples/'+name+'.json'))
   write(name+'.balancekit',JSON.stringify(data))
   write(name+'.luau','return '+literal(data))

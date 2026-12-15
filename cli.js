@@ -1,7 +1,9 @@
 #!/usr/bin/env node
-const [action,file,...args]=process.argv.slice(2)
+const argv=process.argv.slice(2)
+const json=argv.includes('--json')
+const [action,file,...args]=argv.filter(a=>a!=='--json')
 try {
-  const usage='Usage: balancekit run|check|compare|optimize|inspect|loot|combat|find|export <config.json> [candidate.json | player ID | node ID [builds.json] | node field min max steps | outcome [profile] [node]]'
+  const usage='Usage: balancekit [--json] run|check|compare|optimize|inspect|loot|combat|find|export <config.json> [candidate.json | player ID | node ID [builds.json] | node field min max steps | outcome [profile] [node]]'
   if(action==='--help'||action==='-h'){console.log(usage);process.exit(0)}
   if(action==='--version'){console.log(require('./package.json').version);process.exit(0)}
   if(!['run','check','compare','optimize','inspect','loot','combat','find','export'].includes(action)||!file)
@@ -20,6 +22,10 @@ try {
     :action==='loot'?bk.loot(input,node)
     :action==='inspect'?bk.inspect(input,Number(args[0]))
     :action==='optimize'?bk.optimize(input,grid):bk.run(input)
-  console.log(JSON.stringify(result,null,2))
-  if(['check','compare'].includes(action)&&!result.pass) process.exitCode=1
+  if(action==='check'&&!json){
+    const failures=require('./scenario').failures(result)
+    if(result.pass)console.log('All checks passed.')
+    else for(const {message} of failures)console.log('FAIL '+message)
+  }else console.log(JSON.stringify(result,null,2))
+  if(['check','compare','optimize'].includes(action)&&!(result.report??result).pass) process.exitCode=1
 } catch(e) { console.error(e.message); process.exitCode=2 }

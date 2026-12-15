@@ -2,8 +2,7 @@
 const $=id=>document.getElementById(id)
 const bk=BalanceKit
 let current=bk.run(), baseline=current
-const time=s=>s<60?Number(s.toFixed(2))+'s':s<3600?Math.floor(Math.round(s)/60)+'m '+Math.round(s)%60+'s':Number((s/3600).toPrecision(4))+'h'
-const seconds=s=>Number(s.toPrecision(5))+'s'
+const time=Scenario.duration,seconds=time
 const groups=[
   ['Simulation',{players:'Players',seed:'Random seed',stages:'Upgrades',target:'P90 limit (sec)'}],
   ['Progression',{income:'Coins / second',price:'Base price',growth:'Price growth ×',boost:'Income growth ×'}],
@@ -41,21 +40,21 @@ function graph(){
   const max=Math.max(c.target,...[...current.levels,...baseline.levels].map(l=>l[p]))
   const unit=10**Math.floor(Math.log10(max/4))
   const top=Math.ceil(max/unit)*unit
-  const x=i=>52+(w-66)*(i-1)/(n-1), y=s=>h-32-(h-52)*s/top
+  const x=i=>72+(w-86)*(i-1)/(n-1), y=s=>h-32-(h-52)*s/top
   const path=r=>r.levels.map(l=>x(l.level)+','+y(l[p])).join(' ')
   const label=(a,b,v,anchor='middle')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="11">'+v+'</text>'
   let svg='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--blue)" stop-opacity=".28"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".015"/></linearGradient></defs>'
   for(let i=0;i<=4;i++){
     const v=i*top/4
-    svg+=label(43,y(v)+4,Intl.NumberFormat('en',{notation:'compact',maximumSignificantDigits:3}).format(v)+'s','end')+
-      '<path stroke="var(--line)" d="M52 '+y(v)+'H'+(w-14)+'"/>'
+    svg+=label(63,y(v)+4,time(v),'end')+
+      '<path stroke="var(--line)" d="M72 '+y(v)+'H'+(w-14)+'"/>'
   }
-  svg+='<path d="M52 '+y(c.target)+'H'+(w-14)+'" stroke="var(--bad)" stroke-dasharray="5 5"/>'
+  svg+='<path d="M72 '+y(c.target)+'H'+(w-14)+'" stroke="var(--bad)" stroke-dasharray="5 5"/>'
   svg+='<polyline fill="none" stroke="var(--purple)" stroke-dasharray="6 5" stroke-width="2.5" points="'+path(baseline)+'"/>'
-  svg+='<polygon fill="url(#fade)" points="52,'+y(0)+' '+path(current)+' '+x(c.stages)+','+y(0)+'"/>'
+  svg+='<polygon fill="url(#fade)" points="72,'+y(0)+' '+path(current)+' '+x(c.stages)+','+y(0)+'"/>'
   svg+='<polyline stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" fill="none" points="'+path(current)+'"/>'
   for(let i=1;i<=n;i++){
-    if((i-1)%Math.ceil(24*n/(w-66))===0)svg+=label(x(i),h-10,i)
+    if((i-1)%Math.ceil(24*n/(w-86))===0)svg+=label(x(i),h-10,i)
     const l=current.levels[i-1]
     if(!l)continue
     const color=l[p]>c.target?'var(--bad)':'var(--blue)'
@@ -67,7 +66,7 @@ function graph(){
     const wait=r=>r.levels[level-1]?seconds(r.levels[level-1][p]):'—'
     $('hover').textContent='Level '+level+'   ·   Current '+wait(current)+'   /   Baseline '+wait(baseline)
   }
-  $('graph').onpointermove=e=>detail(Math.max(1,Math.min(n,1+Math.round((e.clientX-$('graph').getBoundingClientRect().left-52)*(n-1)/(w-66)))))
+  $('graph').onpointermove=e=>detail(Math.max(1,Math.min(n,1+Math.round((e.clientX-$('graph').getBoundingClientRect().left-72)*(n-1)/(w-86)))))
   $('graph').onpointerleave=()=>detail(current.worst.level)
   detail(current.worst.level)
 }
@@ -91,10 +90,10 @@ function render(){
     ['Over limit',Number((100*stalled/c.players).toFixed(2))+'%',stalled.toLocaleString('en')+' of '+c.players.toLocaleString('en')+' players','']
   ].map(([a,b,d,cl])=>'<div><label>'+a+'</label><strong class="'+cl+'">'+b+'</strong><small>'+d+'</small></div>').join('')
   $('finding').innerHTML=pass?
-    '<span class="icon ok">✓</span><div><h2>All levels meet the P90 target</h2><p>'+stalled+' individual players still wait longer than '+c.target+'s at least once.</p></div>':
-    '<span class="icon">!</span><div><h2>Bottleneck at level '+worst.level+'</h2><p>P90 wait exceeds your '+c.target+'s limit by '+seconds(worst.p90-c.target)+'. '+(failed.includes(c.wall)&&c.surcharge>1?'Try Optimize to tune the spike price.':'Try lowering price growth or increasing income.')+'</p></div>'
+    '<span class="icon ok">✓</span><div><h2>All levels meet the P90 target</h2><p>'+stalled+' individual players still wait longer than '+time(c.target)+' at least once.</p></div>':
+    '<span class="icon">!</span><div><h2>Bottleneck at level '+worst.level+'</h2><p>P90 wait exceeds your '+time(c.target)+' limit by '+seconds(worst.p90-c.target)+'. '+(failed.includes(c.wall)&&c.surcharge>1?'Try Optimize to tune the spike price.':'Try lowering price growth or increasing income.')+'</p></div>'
   $('pass').textContent=(c.stages-failed.length)+' / '+c.stages+' passed'
-  $('tests').innerHTML=table(['Level','P90','Limit','Result'],current.levels.map(l=>[l.level,seconds(l.p90),c.target+'s',l.p90>c.target?'<span class="bad">Fail</span>':'<span class="good">Pass</span>']))
+  $('tests').innerHTML=table(['Level','P90','Limit','Result'],current.levels.map(l=>[l.level,seconds(l.p90),time(c.target),l.p90>c.target?'<span class="bad">Fail</span>':'<span class="good">Pass</span>']))
   replay()
   graph()
 }
@@ -111,12 +110,14 @@ for(const btn of document.querySelectorAll('[data-tab]'))btn.onclick=()=>{
 $('baseline').onclick=()=>{baseline=current;render()}
 $('reset').onclick=()=>{current=baseline;render()}
 $('tune').onclick=()=>{
-  const {after,before,result:r}=bk.optimize(current.config)
+  const {after,before,result:r,pass,validation}=bk.optimize(current.config)
   dialog('Optimize the spike price','<p>Level '+r.config.wall+' · Keep the highest multiplier on a 0.01 grid that meets the limit, down to 1×. Other settings stay fixed.</p>'+
     table(['Metric','Current','Proposed'],[['Multiplier',before+'×',after+'×'],['Peak P90',seconds(current.worst.p90),seconds(r.worst.p90)],['Median finish',time(current.finish.p50),time(r.finish.p50)],['Failed levels',current.failed.length,r.failed.length]])+
-    '<p>'+(r.pass?'All levels meet your limit.':'Still above target at level(s) '+r.failed.join(', ')+'. Change the base economy to address these.')+'</p>'+
-    (after!==before?'<button class="primary" id="apply">Apply changes</button>':'<p>No further reduction on this grid.</p>'))
-  if($('apply'))$('apply').onclick=()=>{current=r;render();$('close').click()}
+    '<p>'+(pass?'All 32 seeds passed with 5% headroom at the spike. Worst spike P90 '+seconds(validation.worstSpike)+'.':validation.failedSeeds.length+' of 32 seeds failed. No robust fix on this grid.')+'</p>'+
+    (pass&&after!==before?'<button class="primary" id="apply">Apply changes</button>':'<p>No further reduction on this grid.</p>'))
+  if($('apply'))$('apply').onclick=()=>{const previous=current.worst.p90
+    current=r;render();$('close').click()
+    $('finding').querySelector('div').insertAdjacentHTML('beforeend','<p>Multiplier '+before+'× → '+after+'× · Peak P90 '+time(previous)+' → '+time(r.worst.p90)+'</p>')}
 }
 $('import').onclick=()=>$('file').click()
 $('file').onchange=async()=>{

@@ -117,6 +117,11 @@
   #studio footer{padding:6px 10px}
   .version{display:none}
 }
+@media(max-width:580px){
+  .stage{grid-template-rows:45px 345px 38px 43px auto}
+  .flowNode strong{font-size:19px;padding-top:4px}
+  .flowNode small,.nodeHead{font-size:14px}
+}
 @media(max-width:420px){
   #results td,#results th{font-size:12px;padding:9px 4px}
   #results .jump,.verdict{font-size:12px}
@@ -124,4 +129,18 @@
   #results .tools{padding:10px}
   #views{gap:12px}
   #views button{font-size:12px}
+}
+input:not([readonly]),select,textarea:not([readonly]){border-color:var(--wire);background:var(--field);box-shadow:inset 0 1px 2px #0001}
+input:not([readonly]):hover,select:hover,textarea:not([readonly]):hover{border-color:var(--blue)}
+input:focus,select:focus,textarea:focus{background:var(--surface);border-color:var(--blue)}
+#checkBanner{display:flex;align-items:center;gap:14px;padding:7px 18px;min-height:46px;border-bottom:1px solid var(--line);background:var(--surface);font-size:13px;overflow-wrap:anywhere;outline-offset:-3px}
+#headline{font-weight:600}
+#delta:not(:empty){display:inline-block;margin-left:14px;font-family:var(--mono)}
+#fix{flex:none;color:var(--blue);font-weight:600;border-color:var(--blue)}
+#fix:hover{background:var(--tint)}
+.percentile,.percentile:hover{color:inherit;font:inherit;border:none;background:none;min-height:0;padding:0;text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+#percentileHelp{position:fixed;z-index:10;background:var(--text);color:var(--surface);border-radius:5px;padding:9px 12px;font-size:13px;width:min(252px,90vw);pointer-events:none}
+@media(max-width:900px){
+  #checkBanner{padding:9px 12px;justify-content:space-between}
+  #delta:not(:empty){display:block;margin:5px 0 0}
 }

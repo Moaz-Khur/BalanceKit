@@ -25,6 +25,7 @@ const glyphs={
   upgrade:'M5 12l7-7 7 7M5 19l7-7 7 7',
   offline:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
   combat:'M4 5l8-3 8 3v6q-1 7-8 11-7-4-8-11zM12 6v11',
+  market:'M3 21V10l6-4v5l6-5v5l6-5v15zM7 17h2m3 0h2m3 0h1',
   loot:'M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M12 12v10M7 5l10 5v4',
   prestige:'M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v10M8 12h8',
   choice:'M12 21v-6L5 8V3m-3 3 3-3 3 3m4 9 7-7V3m-3 3 3-3 3 3',

@@ -21,13 +21,15 @@
       "name": "Explorer",
       "weight": 55,
       "activity": 0.85,
+      "variation": 0.08,
       "skill": 0.94,
-      "patience": 260
+      "patience": 290
     },
     {
       "name": "Runner",
       "weight": 45,
       "activity": 1.2,
+      "variation": 0.08,
       "skill": 1.1,
       "patience": 360
     }

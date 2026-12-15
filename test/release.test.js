@@ -6,7 +6,7 @@ const mill=require('../examples/mill.json')
 const harbor=require('../examples/harbor.json')
 
 function cli(status,...args){
-  const result=spawnSync(process.execPath,['cli.js',...args],{cwd:require('node:path').join(__dirname,'..'),encoding:'utf8'})
+  const result=spawnSync(process.execPath,['cli.js','--json',...args],{cwd:require('node:path').join(__dirname,'..'),encoding:'utf8'})
   assert.equal(result.status,status,result.stderr||result.stdout.slice(-450))
   return status===2?result.stderr:JSON.parse(result.stdout)
 }
@@ -55,4 +55,11 @@ test('grid result matches exhaustive oracle on a non-monotonic graph',()=>{
   const valid=grid.results.filter(p=>p.failures===0)
   assert.ok(valid.length)
   assert.equal(grid.distance,Math.min(...valid.map(p=>Math.abs(p.value-1150))))
+})
+test('concise check failures and infeasible searches exit 1',()=>{
+  const out=spawnSync(process.execPath,['cli.js','check','examples/harbor.json'],{encoding:'utf8'})
+  assert.equal(out.status,1)
+  assert.equal(out.stdout.trim().split(/\r?\n/).length,2)
+  assert.ok(out.stdout.startsWith('FAIL ferry P90 time is 4m 17.3s, above the limit of 2m 30s.'))
+  assert.equal(cli(1,'optimize','examples/summit.json','summit','cost','340','350','3').report.pass,false)
 })

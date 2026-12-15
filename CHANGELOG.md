@@ -1,5 +1,13 @@
 # Changes
 
+## 1.0.0 · From failing check to verified fix
+
+- Follow the worst failure into Optimize with **Fix it**. Review the before and after values and the updated wait histogram.
+- Fit the graph on desktop and phones. Use keyboard controls, P90 help and reduced motion in the existing light and dark themes.
+- Try Foundry to compare repeat purchases and saving strategies. Add seeded variation to profiles or omit it for fixed rates.
+- Validate the Quarry spike across 32 seeds with 5% headroom. Both fixed examples passed seeds 0–199 in the release audit.
+- **CLI migration** — use `check --json` for the previous report format. Plain `check` prints short messages. Infeasible optimization now exits 1. Existing scenario files and the 13 MCP tool names remain supported.
+
 ## 0.9.0 · Scenario workspace
 
 - Inspect a selected node's wait distribution beside its inputs, routes and test results.

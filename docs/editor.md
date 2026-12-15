@@ -8,8 +8,12 @@ The editor opens with the ferry selected. The inspector plots visit counts again
 
 1. Start with the ferry selected. The two failed P90 checks identify a long delay at the ferry and across the whole project. Click any scope name to focus its node.
 2. Open Players and enter 47. Look at how much that player earns before reaching the ferry. Check the reef node in Node report for the chance of taking each route. Solid lines show the normal path and dashed lines follow a loss.
-3. Click ferry, then Optimize. Pick cost, minimum 600, maximum 1150 and 12 steps. Choose Search. Review the proposal before applying it. The candidate of 700 passes both checks.
+3. Choose **Fix it** to open Optimize for the ferry. The default grid proposes 690. To reproduce the CLI example, change the grid. Pick cost, minimum 600, maximum 1150 and 12 steps. Choose Search. Review the proposal before applying it. The candidate of 700 passes both checks.
 4. Use Undo then Run scenario to reproduce the failure. Redo and run again. Export report includes the input and cohort results. Use Save JSON for a project you can import or run from the CLI.
+
+The banner and CLI use the same messages. Missing samples take priority, followed by the largest proportional miss against a bound. Ties follow check order. For project checks, Fix it suggests the slowest node by P90 or the first visited node with unsuccessful outcomes for completion. This is a starting point for investigation. A failed search may still show a partial improvement.
+
+Focus or tap the underlined P90 for its definition. Escape dismisses the tooltip. Tab through the optimizer and press Enter on Search and Apply candidate. Focus returns to the banner with the change and its effect on the selected node’s P90. The histogram animates when visible unless your device requests reduced motion.
 
 ## Change the graph
 

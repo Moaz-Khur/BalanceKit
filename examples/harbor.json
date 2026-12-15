@@ -5,8 +5,8 @@
     {"name":"Glass","initial":0,"rate":0.08}
   ],
   "profiles": [
-    {"name":"Explorer","weight":55,"activity":0.85,"skill":0.94,"patience":260},
-    {"name":"Runner","weight":45,"activity":1.2,"skill":1.1,"patience":360}
+    {"name":"Explorer","weight":55,"activity":0.85,"variation":0.08,"skill":0.94,"patience":290},
+    {"name":"Runner","weight":45,"activity":1.2,"variation":0.08,"skill":1.1,"patience":360}
   ],
   "nodes": [
     {"id":"pier","type":"upgrade","currency":"Shells","cost":120,"multiplier":1.6,"next":"tide"},

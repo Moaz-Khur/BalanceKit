@@ -31,6 +31,7 @@ jobs:
       - run: npm run build
       - run: npm run test:browser
       - run: npm run test:mcp
+      - run: node scripts/seed-audit.cjs
   csharp:
     runs-on: windows-latest
     timeout-minutes: 6

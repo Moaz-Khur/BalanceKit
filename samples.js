@@ -22,13 +22,15 @@ globalThis.samples = {
         "name": "Explorer",
         "weight": 55,
         "activity": 0.85,
+        "variation": 0.08,
         "skill": 0.94,
-        "patience": 260
+        "patience": 290
       },
       {
         "name": "Runner",
         "weight": 45,
         "activity": 1.2,
+        "variation": 0.08,
         "skill": 1.1,
         "patience": 360
       }
@@ -359,6 +361,102 @@ globalThis.samples = {
         "metric": "p90",
         "node": "training",
         "max": 90
+      }
+    ]
+  },
+  "foundry": {
+    "version": 1,
+    "title": "Foundry",
+    "seed": 42,
+    "players": 500,
+    "start": "yard",
+    "currencies": [
+      {
+        "name": "Gold",
+        "rate": 2,
+        "initial": 0
+      }
+    ],
+    "profiles": [
+      {
+        "name": "cheapest",
+        "policy": "cheapest",
+        "weight": 1,
+        "activity": 1,
+        "variation": 0.08,
+        "skill": 1,
+        "patience": 180
+      },
+      {
+        "name": "payback",
+        "policy": "payback",
+        "weight": 1,
+        "activity": 1,
+        "variation": 0.08,
+        "skill": 1,
+        "patience": 180
+      },
+      {
+        "name": "save",
+        "policy": "save",
+        "weight": 1,
+        "activity": 1,
+        "variation": 0.08,
+        "skill": 1,
+        "patience": 180
+      },
+      {
+        "name": "greedy",
+        "policy": "greedy",
+        "weight": 1,
+        "activity": 1,
+        "variation": 0.08,
+        "skill": 1,
+        "patience": 180
+      }
+    ],
+    "nodes": [
+      {
+        "id": "yard",
+        "type": "market",
+        "duration": 120,
+        "limit": 30,
+        "currency": "Gold",
+        "buildings": [
+          {
+            "name": "Miner",
+            "cost": 10,
+            "income": 1,
+            "growth": 1.2,
+            "cap": 20
+          },
+          {
+            "name": "Factory",
+            "cost": 100,
+            "income": 12,
+            "growth": 1.5,
+            "cap": 10
+          }
+        ],
+        "next": "station"
+      },
+      {
+        "id": "station",
+        "type": "upgrade",
+        "cost": 3000,
+        "currency": "Gold",
+        "multiplier": 2
+      }
+    ],
+    "checks": [
+      {
+        "metric": "completion",
+        "min": 0.95
+      },
+      {
+        "node": "station",
+        "metric": "p90",
+        "max": 60
       }
     ]
   }

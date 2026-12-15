@@ -7,7 +7,7 @@
     if(!n)throw Error('Unknown node '+id)
     return n
   }
-  function layout(s){
+  function layout(s,compact=false){
     const result=Object.create(null)
     const depths=new Map()
     const order=[]
@@ -29,12 +29,12 @@
       rows[d]=row+1
     }
     if(rows.every(count=>count===1)&&s.nodes.length>=5){
-      const columns=Math.min(6,Math.ceil(s.nodes.length/Math.ceil(s.nodes.length/4)))
+      const columns=compact?2:Math.min(6,Math.ceil(s.nodes.length/Math.ceil(s.nodes.length/4)))
       for(const n of s.nodes){
         const depth=depths.get(n.id)
         const row=Math.floor(depth/columns)
         const col=row%2?columns-1-depth%columns:depth%columns
-        result[n.id]={x:n.x??32+236*col,y:n.y??30+156*row}
+        result[n.id]={x:n.x??(compact?18+214*col:32+236*col),y:n.y??(compact?14+124*row:30+156*row)}
       }
     }
     return result
@@ -42,6 +42,7 @@
   function template(type,currency){
     switch(type){
       case 'upgrade':return {currency,cost:50,multiplier:1.2}
+      case 'market':return {currency,duration:120,limit:20,buildings:[{name:'Miner',cost:10,income:1,growth:1.2,cap:15},{name:'Factory',cost:80,income:10,growth:1.5,cap:5}]}
       case 'progression':return {currency,base:20,levels:5,growth:1.5,multiplier:1.2}
       case 'choice':return {currency,cost:0,appeal:1}
       case 'prestige':return {currency,cost:200,multiplier:2}

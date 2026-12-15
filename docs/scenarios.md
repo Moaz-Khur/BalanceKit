@@ -9,7 +9,24 @@ node cli.js run examples/harbor.json
 node cli.js optimize examples/harbor.json ferry cost 600 1150 12
 ```
 
-Run prints the cohort report. Check additionally returns exit code 1 on missed bounds. Invalid input returns 2. Inspect uses one-based IDs and includes state after every node. Optimize prints the proposed config, full verification report and sampled points. It never writes the source file. Save just the returned config object to rerun the candidate.
+Run prints the cohort report. Check prints a short summary. Use `check --json` for the original JSON report. Check exits 1 on missed bounds and optimize exits 1 when no sampled candidate passes, even though its JSON includes a best attempt. Invalid input returns 2. Inspect uses one-based IDs and includes state after every node. Optimize prints the proposed config, full verification report and sampled points. It never writes the source file. Save just the returned config object to rerun the candidate.
+
+## Competing purchases
+
+Open [Foundry](../examples/foundry.json) and select the yard. Node report counts units bought by visitors. In Players, expand yard details to see each purchase, time, cost and resulting production rate.
+
+A market spends one currency during a fixed duration (1 to 31,536,000 seconds). Set limit to 1–100 purchases and provide 1–16 buildings with unique names. Each has a cost, income per second, growth factor (1–3) and cap (1–100 units). The next price is `ceil(cost × growth^owned)`. Ownership counts are local to the market. Production bonuses carry forward until prestige. Each unit adds its income multiplied by activity and the permanent prestige factor. Other currencies accrue as time passes.
+
+After each purchase the player ranks all buildings below their cap that they can afford before the window closes, within their patience. Ties follow catalog order. If no purchase qualifies, the player earns for the rest of the window. Set the optional profile policy in Project data.
+
+| Policy | Decision |
+| --- | --- |
+| cheapest | Buy the lowest next price. |
+| payback (default) | Choose the highest additional income per coin spent. |
+| save | Wait for the largest production increase. |
+| greedy | Maximize projected earnings after the purchase minus price over the remaining window. Skip nonpositive returns. |
+
+Optional profile variation from 0 to 0.9 scales each player's activity uniformly from 1 − variation to 1 + variation. Harbor uses 0.08. The same player keeps the same factor across nodes and prestige. Omitting it preserves fixed profile rates.
 
 ## Work an example by hand
 
@@ -43,6 +60,7 @@ Use an object with version 1, a title (1–80 characters), a 32-bit unsigned see
 | --- | --- | --- |
 | upgrade | currency, cost, multiplier | Save until affordable, deduct cost and multiply that currency’s rate. An unreachable purchase blocks. Waiting beyond patience ends the run after the patience interval. |
 | progression | currency, levels, base, growth, multiplier | Each level starting at one costs ceil(base × growth^(level−1)). Each completed purchase multiplies the earning rate. Patience applies separately per level. A failure stops progression. |
+| market | currency, duration, limit, buildings | Buy repeatable producers according to the profile policy. |
 | choice | currency, cost, appeal | If affordable, take the optional route with probability min(1, appeal × profile preference). Accepting spends cost and follows next. Otherwise follow fail immediately without spending. Omitted routes end successfully. |
 | prestige | currency, cost, multiplier | Pay as above. Multiply the permanent rate factor, restore initial wallets, and reapply the permanent factor to all original profile rates. |
 | offline | duration, cap, efficiency | Elapse duration seconds. Earn for min(duration, cap) × efficiency seconds. |

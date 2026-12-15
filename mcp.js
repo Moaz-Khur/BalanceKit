@@ -8,7 +8,7 @@ const fields=Object.fromEntries(Object.entries(bk.bounds).map(([k,[minimum,maxim
 const actions={
   run_simulation:['Compute seconds per upgrade, finish times, and levels exceeding the P90 wait target.',bk.run],
   inspect_player:['Replay a player ID from 1 through players. Wait and elapsed are seconds.',bk.inspect],
-  optimize_parameters:['Reduce only the spike surcharge to meet the P90 wait target. Check result.pass for remaining failures.',bk.optimize],
+  optimize_parameters:['Reduce only the spike surcharge to meet the P90 wait target. Validate 32 seeds with 5% spike headroom. Check top-level pass.',bk.optimize],
   compare_versions:['Run two independent configs. Use identical seeds and player counts for paired comparisons.',
     (c,id,candidate)=>({baseline:bk.run(c),candidate:bk.run(candidate)})],
   run_balance_tests:['Check P90 wait in seconds at every level.',c=>{const {pass,failed,worst}=bk.run(c);return {pass,failed,worst}}]

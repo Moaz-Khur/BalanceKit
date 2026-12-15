@@ -15,7 +15,16 @@ namespace BalanceKit {
     }
 
     [Serializable]
+    public class Building {
+        public string name;
+        public double cost, growth, income;
+        public int cap;
+    }
+
+    [Serializable]
     public class Stage {
+        public int limit;
+        public Building[] buildings;
         public string id, type, currency, next, fail;
         public double cost, multiplier, duration, cap, efficiency, appeal;
         public double health, power, enemyHealth, enemyPower, critical, interval, reward;

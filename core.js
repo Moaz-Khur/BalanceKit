@@ -68,19 +68,41 @@
     const failed=levels.filter(l=>l.p90>c.target).map(l=>l.level)
     return {config:c,finish:quantiles(totals),stalled,levels,worst,failed,pass:!failed.length}
   }
-  // Preserve the highest feasible spike multiplier on a 0.01 grid.
-  // Only one stage changes, so reuse its stable rates and verify the full result.
+  // Keep five percent headroom on the edited level across 32 paired cohorts.
+  // The other costs are fixed. Count exceedances to avoid sorting every level.
   function optimize(input){
     const c=config(input)
-    const rates=new Float64Array(c.players)
-    for(let i=0;i<c.players;i++) rates[i]=journey(c,i+1)[c.wall-1].rate
-    rates.sort()
-    const rate=rates[c.players-Math.ceil(c.players*.9)]
+    const margin=0.05,limit=c.target*(1-margin)
+    const allowed=c.players-Math.ceil(c.players*.9)
+    const cohorts=[]
+    const incomes=Array.from({length:c.stages},(_,j)=>c.income*c.boost**j)
+    const prices=Array.from({length:c.stages},(_,j)=>Math.ceil(c.price*c.growth**j))
+    for(let i=0;i<32;i++){
+      const seed=(c.seed+Math.imul(i,0x9e3779b9))>>>0
+      const rates=new Float64Array(c.players)
+      const over=new Uint32Array(c.stages)
+      for(let id=1;id<=c.players;id++){
+        let state=(seed+Math.imul(id,0x9e3779b1))>>>0
+        state=(Math.imul(state,1664525)+1013904223)>>>0
+        const activity=.6+.6*(state/4294967296)
+        for(let j=0;j<c.stages;j++){
+          state=(Math.imul(state,1664525)+1013904223)>>>0
+          const rate=incomes[j]*activity*(.85+.3*(state/4294967296))
+          if(j===c.wall-1)rates[id-1]=rate
+          else if(prices[j]/rate>c.target)over[j]++
+        }
+      }
+      cohorts.push({seed,rate:rates.sort()[allowed],otherFailed:over.some(count=>count>allowed)})
+    }
+    const rate=Math.min(...cohorts.map(r=>r.rate))
     const base=c.price*c.growth**(c.wall-1)
     let n=Math.round(c.surcharge*100)
-    while(n>100 && (n/100>c.surcharge || Math.ceil(base*(n/100))/rate>c.target)) n--
+    while(n>100 && (n/100>c.surcharge || Math.ceil(base*(n/100))/rate>limit)) n--
     const result=run({...c,surcharge:n/100})
-    return {before:c.surcharge,after:n/100,result}
+    const price=Math.ceil(base*(n/100))
+    const failedSeeds=cohorts.filter(r=>r.otherFailed||price/r.rate>limit).map(r=>r.seed)
+    return {before:c.surcharge,after:n/100,result,pass:failedSeeds.length===0,
+      validation:{seeds:cohorts.map(r=>r.seed),failedSeeds,margin,limit,worstSpike:price/rate}}
   }
   const api={defaults,bounds,integers,config,inspect,run,optimize}
   if(typeof module!=='undefined') module.exports=api

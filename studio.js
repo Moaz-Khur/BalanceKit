@@ -7,7 +7,38 @@
   const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
   const num=x=>x==null?'—':Number(x.toPrecision(5)).toLocaleString('en',{maximumSignificantDigits:5})
   const pct=x=>x==null?'—':num(100*x)+'%'
-  const sec=x=>x==null?'—':num(x)+' s'
+  const sec=sim.duration
+  const help=el('percentileHelp')
+  const p90='<button type="button" class="percentile" aria-describedby="percentileHelp">P90</button>'
+  const hideHelp=()=>{help.hidden=true}
+  function showHelp(e){
+    if(!e.target.matches('.percentile'))return
+    const box=e.target.getBoundingClientRect()
+    help.hidden=false
+    help.style.left=Math.max(8,Math.min(innerWidth-help.offsetWidth-8,box.left))+'px'
+    help.style.top=(box.top>help.offsetHeight+10?box.top-help.offsetHeight-6:box.bottom+6)+'px'
+  }
+  for(const ev of ['focusin','pointerover','click'])document.addEventListener(ev,showHelp)
+  for(const ev of ['focusout','pointerout'])document.addEventListener(ev,e=>{if(e.target.matches('.percentile'))hideHelp()})
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')hideHelp()})
+  document.addEventListener('scroll',hideHelp,true)
+  function banner(){
+    hideHelp()
+    const worst=report&&sim.failures(report)[0]
+    const title=el('headline')
+    title.className=worst?'bad':report?'good':''
+    title.innerHTML=worst?esc(worst.message).replace(' P90 time',' '+p90+' time'):report?'All checks passed.':'Run the scenario to refresh checks.'
+    el('fix').hidden=!worst
+    if(worst)on('fix',()=>{
+      const slowest=report.nodes.reduce((a,b)=>(a.p90??-1)>=(b.p90??-1)?a:b)
+      const id=worst.check.node??(worst.check.metric==='completion'
+        ?report.nodes.find(row=>row.visits&&row.success<1)?.id:null)??slowest.id
+      view='tune'
+      choose(id)
+      el('param').focus()
+      el('results').scrollIntoView({block:'nearest'})
+    })
+  }
   const select=(options,value)=>options.map(k=>'<option'+(k===value?' selected':'')+'>'+esc(k)+'</option>').join('')
   const verdict=ok=>'<span class="verdict '+(ok?'good':'bad')+'">'+icon(ok?'check':'fail')+(ok?'Pass':'Fail')+'</span>'
   const jump=id=>'<button class="jump" data-jump="'+esc(id)+'">'+esc(id)+'</button>'
@@ -30,18 +61,19 @@
     setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   }
   function run(){
+    el('delta').textContent=''
     report=null
     try{report=sim.distribute(s);summarize()}catch(e){msg(e.message,true)}
     redraw()
   }
-  function mutate(fn,layoutOnly=false){
+  function mutate(fn,layoutOnly=false,keepFields=false){
     try{
       fn()
       s=history.project
       if(!node())selected=s.start
-      if(!layoutOnly)report=null
+      if(!layoutOnly){report=null;el('delta').textContent=''}
       summarize()
-      redraw()
+      redraw(keepFields)
       return true
     }catch(e){msg(e.message,true);inspector();return false}
   }
@@ -80,7 +112,8 @@
   })
   on('about',()=>el('studio').hidden?about():dialog('Scenario editor','<p>Choose a node to inspect it. Drag to move it, or use Alt + arrow keys while it has focus. Use the route menus to reconnect nodes. A dashed line follows a defeat.</p><p>Insert an event after any node. Project data lets you edit currencies, player profiles and checks together. Run the scenario after changing a value.</p><p>Results use a seeded model. Times for the full run include only finishers. Node times include every visitor. Save JSON before closing.</p>'))
   on('openProject',()=>{
-    dialog('Open a scenario','<p>Choose a built-in project or a saved scenario file.</p><button id="openHarbor">Tideglass Harbor</button><button id="openMill">River Mill</button><button id="openSummit">Summit Trail</button><button id="fromDisk">Import JSON</button>')
+    dialog('Open a scenario','<p>Choose a built-in project or a saved scenario file.</p><button id="openHarbor">Tideglass Harbor</button><button id="openMill">River Mill</button><button id="openSummit">Summit Trail</button><button id="openFoundry">Foundry</button><button id="fromDisk">Import JSON</button>')
+    on('openFoundry',()=>open(samples.foundry))
     on('openSummit',()=>open(samples.summit))
     on('openHarbor',()=>open(samples.harbor))
     on('openMill',()=>open(samples.mill))
@@ -149,9 +182,11 @@
       '<path stroke="var(--line)" d="M0 64H252M0 36H252M0 8H252"/>'+bars+
       (edge<=252?'<path d="M'+edge+' 0V66" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="3 2"/>':'')+'</svg>'+
       '<div class="line"><small>0 s</small>'+(bound==null?'':'<small class="bad">Limit '+sec(bound)+'</small>')+'<small>'+sec(max)+'</small></div>'+
-      '<div class="line stats"><span>Median <b>'+sec(row.p50)+'</b></span><span>P90 <b class="'+(row.p90>bound?'bad':'')+'">'+sec(row.p90)+'</b></span></div></section>'
+      '<div class="line stats"><span>Median <b>'+sec(row.p50)+'</b></span><span>'+p90+' <b class="'+(row.p90>bound?'bad':'')+'">'+sec(row.p90)+'</b></span></div></section>'
   }
+  let pendingChart
   function inspector(){
+    pendingChart?.disconnect()
     const n=node(),branch=['choice','combat'].includes(n.type)
     const names=s.nodes.filter(row=>row!==n).map(row=>row.id)
     const route=(key,label)=>'<label>'+label+'<select id="port-'+key+'"><option value="">'+(key==='fail'&&n.type==='combat'?'Defeat':'Finish')+'</option>'+select(names,n[key])+'</select></label>'
@@ -160,6 +195,7 @@
     el('inspector').innerHTML='<div class="line inspectorTitle"><h2>Inspector</h2><span class="kind">'+icon(n.type)+n.type+'</span></div><label>Name<input id="nodeId" maxlength="32"></label>'+
       (n.currency?'<label>Currency<select id="nodeCurrency">'+select(s.currencies.map(c=>c.name),n.currency)+'</select></label>':'')+
       f.map(k=>numeric('edit-'+k,fieldLabels[k]||k[0].toUpperCase()+k.slice(1),n[k])).join('')+
+      (n.buildings?'<button id="editBuildings">Edit '+n.buildings.length+' buildings</button>':'')+
       (n.items?'<button id="editDrops">Edit '+n.items.length+' drops</button>':'')+
       distribution()+'<h3>Routes</h3>'+route('next',n.type==='combat'?'Win':branch?'Accept':'Next')+(branch?route('fail',n.type==='combat'?'Lose':'Skip'):'')+
       '<div class="tools"><button id="insert">Insert after</button>'+(branch?'<button id="onLoss">Insert alternate</button>':'')+
@@ -169,15 +205,16 @@
     decorate('insert','plus')
     decorate('remove','remove')
     el('nodeId').onchange=e=>mutate(()=>{history.rename(n.id,e.target.value);selected=e.target.value})
-    const edit=(key,v)=>mutate(()=>history.change(d=>{d.nodes.find(a=>a.id===n.id)[key]=v}))
+    const edit=(key,v)=>mutate(()=>history.change(d=>{d.nodes.find(a=>a.id===n.id)[key]=v}),false,true)
     if(n.currency)el('nodeCurrency').onchange=e=>edit('currency',e.target.value)
     for(const key of f)el('edit-'+key).onchange=e=>edit(key,e.target.valueAsNumber)
     for(const key of ['next','fail'])if(el('port-'+key))el('port-'+key).onchange=e=>mutate(()=>history.connect(n.id,key,e.target.value))
-    for(const [id,key] of [['simPlayers','players'],['simSeed','seed']])el(id).onchange=e=>mutate(()=>history.change(d=>{d[key]=e.target.valueAsNumber}))
+    for(const [id,key] of [['simPlayers','players'],['simSeed','seed']])el(id).onchange=e=>mutate(()=>history.change(d=>{d[key]=e.target.valueAsNumber}),false,true)
     on('insert',()=>insert(n.id,'next'))
     if(branch)on('onLoss',()=>insert(n.id,'fail'))
     on('remove',()=>{if(mutate(()=>history.remove(n.id)))reveal()})
     on('editChecks',()=>editData('Balance checks',s.checks,(d,v)=>{d.checks=v}))
+    if(n.buildings)on('editBuildings',()=>editData('Buildings',n.buildings,(d,v)=>{d.nodes.find(row=>row.id===n.id).buildings=v}))
     if(n.items)on('editDrops',()=>editData('Loot table',n.items,(d,v)=>{d.nodes.find(row=>row.id===n.id).items=v}))
   }
   const viewport=el('viewport'),world=el('world')
@@ -220,7 +257,7 @@
     const time=['p50','p90'].includes(c.metric)
     const format=time?sec:pct
     const target=[c.min!=null?'≥ '+format(c.min):'',c.max!=null?'≤ '+format(c.max):''].filter(Boolean).join(' · ')
-    const metric={p50:'Median time',p90:'P90 time',success:'Success rate',completion:'Completion',reach:'Reach',hit:'Hit rate'}[c.metric]
+    const metric={p50:'Median time',p90:p90+' time',success:'Success rate',completion:'Completion',reach:'Reach',hit:'Hit rate'}[c.metric]
     const bound=c.max??c.min
     const max=time?Math.max(1,c.value,bound)*1.12:1
     const gauge=c.value==null||c.min!=null&&c.max!=null?'':'<span class="gauge '+(c.pass?'':'missed')+'" aria-hidden="true" style="--mark:'+bound/max*100+'%"><i style="width:'+c.value/max*100+'%"></i></span>'
@@ -228,25 +265,33 @@
       '<div class="checkData"><span>'+format(c.value)+'</span>'+gauge+'</div>',verdict(c.pass)]
   }
   function scale(value){
-    zoom=Math.min(2,Math.max(.1,value))
+    zoom=Math.min(2,Math.max(.0001,value))
     el('scaleValue').textContent=Math.round(zoom*100)+'%'
     world.style.transform='scale('+zoom+')'
     el('extent').style.width=Math.ceil(width*zoom)+'px'
     el('extent').style.height=Math.ceil(height*zoom)+'px'
   }
   function fit(){autoFit=true;scale(Math.min(1.2,viewport.clientWidth/width,viewport.clientHeight/height));reveal()}
-  new ResizeObserver(()=>{if(viewport.clientWidth&&autoFit){scale(Math.max(.81,Math.min(1.2,viewport.clientWidth/width,viewport.clientHeight/height)));reveal()}}).observe(viewport)
+  new ResizeObserver(()=>{if(viewport.clientWidth&&autoFit)fit()}).observe(viewport)
   on('zoom',fit)
   on('zoomOut',()=>{autoFit=false;scale(zoom/1.2);reveal()})
   on('zoomIn',()=>{autoFit=false;scale(zoom*1.2);reveal()})
+  const narrow=matchMedia('(max-width: 580px)')
+  narrow.addEventListener('change',()=>{if(!el('studio').hidden)graphView()})
+  let compact=false
+  function move(id,x,y){
+    if(!compact)return history.move(id,x,y)
+    history.change(d=>d.nodes.forEach(n=>Object.assign(n,n.id===id?{x,y}:positions[n.id])))
+  }
   function graphView(){
-    positions=GraphEditor.layout(s)
+    compact=narrow.matches&&s.nodes.every(n=>n.x==null&&n.y==null)
+    positions=GraphEditor.layout(s,compact)
     width=Math.max(...Object.values(positions).map(p=>p.x))+210
     height=Math.max(...Object.values(positions).map(p=>p.y))+126
     world.style.width=width+'px'
     world.style.height=height+'px'
     world.innerHTML='<svg id="edges" aria-hidden="true" width="100%" height="100%"></svg>'
-    if(autoFit&&viewport.clientWidth)scale(Math.max(.81,Math.min(1.2,viewport.clientWidth/width,viewport.clientHeight/height)))
+    if(autoFit&&viewport.clientWidth)fit()
     else scale(zoom)
     drawLinks()
     for(const [i,n] of s.nodes.entries()){
@@ -255,7 +300,7 @@
       b.dataset.node=n.id
       b.setAttribute('aria-pressed',String(n.id===selected))
       const fail=report?.checks.some(c=>c.node===n.id&&!c.pass)
-      const summary={combat:n.enemyHealth+' HP',upgrade:n.cost+' '+n.currency,prestige:'Reset × '+n.multiplier,offline:sec(n.duration),loot:n.pulls+' draws',choice:n.cost+' '+n.currency,progression:n.levels+' levels'}[n.type]
+      const summary={market:n.buildings?.length+' buildings',combat:n.enemyHealth+' HP',upgrade:n.cost+' '+n.currency,prestige:'Reset × '+n.multiplier,offline:sec(n.duration),loot:n.pulls+' draws',choice:n.cost+' '+n.currency,progression:n.levels+' levels'}[n.type]
       b.innerHTML='<span class="nodeHead">'+icon(n.type)+n.type+'<span class="spacer"></span>'+(fail?'<span class="bad" aria-label="Failed">'+icon('alert')+'</span>':'<small>'+String(i+1).padStart(2,'0')+'</small>')+'</span><strong>'+esc(n.id)+'</strong><small>'+esc(summary)+'</small>'
       b.dataset.kind=n.type
       b.title=n.id+' · '+summary
@@ -279,14 +324,14 @@
       }
       b.onpointercancel=()=>{start=null;graphView()}
       b.onpointerup=()=>{
-        if(start?.drag){selected=n.id;mutate(()=>history.move(n.id,pos.x,pos.y),true)}
+        if(start?.drag){selected=n.id;mutate(()=>move(n.id,pos.x,pos.y),true)}
         start=null
       }
       b.onkeydown=e=>{
         if(!e.altKey||!e.key.startsWith('Arrow'))return
         e.preventDefault()
         const bounded=v=>Math.max(0,Math.min(20000,v))
-        mutate(()=>history.move(n.id,bounded(pos.x+({ArrowLeft:-12,ArrowRight:12}[e.key]||0)),bounded(pos.y+({ArrowUp:-12,ArrowDown:12}[e.key]||0))),true)
+        mutate(()=>move(n.id,bounded(pos.x+({ArrowLeft:-12,ArrowRight:12}[e.key]||0)),bounded(pos.y+({ArrowUp:-12,ArrowDown:12}[e.key]||0))),true)
         world.querySelectorAll('button')[i].focus()
       }
       world.append(b)
@@ -313,6 +358,7 @@
   function traceDetails(trace){
     return trace.events.map(e=>{
       let body=''
+      if(e.purchases)body=table(['Time',e.policy,'Cost','Owned','Rate'],e.purchases.map(p=>[sec(p.at),esc(p.name),num(p.cost),p.owned,num(p.rate)]))
       if(e.levels)body=table(['Level','Cost','Wait','Rate','Reached'],e.levels.map(l=>[l.level,num(l.cost),sec(l.seconds),num(l.rate),verdict(l.success)]))
       if(e.timeline)body=table(['Turn','Critical','Health','Opponent'],e.timeline.map(t=>[t.round,t.critical?'Yes':'No',num(t.health),num(t.enemy)]))
       if(e.drops)body=table(['Item','Quantity'],s.nodes.find(n=>n.id===e.id).items.map((item,i)=>[esc(item.name),e.drops[i]]))
@@ -340,7 +386,9 @@
     }
     if(view==='detail'){
       output.innerHTML='<p>'+esc(n.id)+' · '+row.visits+' visits · '+pct(row.success)+' success · P90 '+sec(row.p90)+'</p>'
-      if(n.type==='loot'){
+      if(n.buildings){
+        output.innerHTML+=table(['Building','Total purchased','Mean owned'],n.buildings.map((b,i)=>[esc(b.name),row.units[i],row.visits?num(row.units[i]/row.visits):'—']))
+      }else if(n.type==='loot'){
         const r=sim.loot(s,n.id)
         output.innerHTML+=table(['Item','Base','Any hit','Observed','Mean drops'],r.items.map((v,i)=>[esc(v.name),pct(v.base),pct(v.atLeastOne),pct(row.visits?row.hits[i]/row.visits:null),num(v.expected)]))
       }else if(n.type==='combat'){
@@ -370,19 +418,50 @@
       try{
         const r=sim.optimize(s,{node:n.id,field,min:el('minVal').valueAsNumber,max:el('maxVal').valueAsNumber,steps:el('steps').valueAsNumber})
         proposal.innerHTML='<p>'+field+' '+num(n[field])+' → '+num(r.value)+' · '+r.failures+' failed checks · '+r.results.length+' candidates</p><button id="accept">Apply candidate</button>'
-        on('accept',()=>{if(mutate(()=>history.change(d=>Object.assign(d,r.config)))){view='checks';run()}})
+        on('accept',()=>{
+          const old=info()
+          const heights=Array.from(document.querySelectorAll('.hist rect'),bar=>bar.getAttribute('height'))
+          if(!mutate(()=>history.change(d=>Object.assign(d,r.config))))return
+          view='checks'
+          run()
+          const metric=['duration','cap','interval'].includes(field)?sec:num
+          el('delta').textContent=n.id+' '+field+' '+metric(n[field])+' → '+metric(r.value)+' · P90 '+sec(old.p90)+' → '+sec(info().p90)
+          el('checkBanner').focus()
+          if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+            const chart=document.querySelector('.hist')
+            if(!chart)return
+            const animate=()=>chart.querySelectorAll('rect').forEach((bar,i)=>{
+              const h=Number(heights[i]??0)
+              bar.animate([{height:h+'px',y:64-h+'px'},{height:bar.getAttribute('height')+'px',y:bar.getAttribute('y')+'px'}],{duration:480,easing:'ease-out'})
+            })
+            const bounds=chart.getBoundingClientRect()
+            if(bounds.top<innerHeight&&bounds.bottom>0)animate()
+            else{
+              pendingChart=new IntersectionObserver(([entry],observer)=>{
+                if(!entry.isIntersecting)return
+                observer.disconnect()
+                if(!matchMedia('(prefers-reduced-motion: reduce)').matches)animate()
+              })
+              pendingChart.observe(chart)
+            }
+          }
+        })
       }catch(e){proposal.textContent=e.message}
     })
     output.querySelector('.tools').oninput=()=>{el('proposal').textContent=''}
   }
-  function redraw(){
+  function redraw(keepFields=false){
     const active=document.activeElement
     const focusId=el('inspector').contains(active)?active.id:null
+    banner()
     el('nodeCount').textContent=s.nodes.length+' nodes'
     el('projectName').textContent=s.title
     el('undo').disabled=!history.canUndo
     el('redo').disabled=!history.canRedo
-    inspector()
+    if(keepFields){
+      const chart=el('inspector').querySelector('.hist,.nochart')
+      if(chart)chart.outerHTML=distribution()
+    }else inspector()
     graphView()
     showResults()
     if(focusId)el(focusId)?.focus({preventScroll:true})

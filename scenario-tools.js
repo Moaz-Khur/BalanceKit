@@ -8,10 +8,10 @@ const registry=[]
 function register(name,description,properties,invoke,required){
   registry.push({name,description,inputSchema:object(properties,required),invoke})
 }
-const samples={harbor:require('./examples/harbor.json'),mill:require('./examples/mill.json'),summit:require('./examples/summit.json')}
-register('get_example','Return a complete Harbor, Mill or Summit scenario for the other scenario tools.',
+const samples={foundry:require('./examples/foundry.json'),harbor:require('./examples/harbor.json'),mill:require('./examples/mill.json'),summit:require('./examples/summit.json')}
+register('get_example','Return a complete Foundry, Harbor, Mill or Summit scenario for the other scenario tools.',
   {name:{type:'string',enum:Object.keys(samples)}},args=>{
-    if(typeof args.name!=='string'||!Object.hasOwn(samples,args.name))throw Error('Choose harbor, mill or summit')
+    if(typeof args.name!=='string'||!Object.hasOwn(samples,args.name))throw Error('Choose foundry, harbor, mill or summit')
     return samples[args.name]
   })
 register('run_scenario','Evaluate a scenario, including its checks, mean currency ledger, outcome counts and profile breakdown.',
