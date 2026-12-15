@@ -1,5 +1,7 @@
 # BalanceKit · Catch the upgrade that makes players wait
 
+**[Try the live demo](https://jigballeta.github.io/balancekit/)** · [Download the offline app](https://github.com/jigballeta/balancekit/releases/latest/download/BalanceKit.html) · [Connect an AI agent](#connect-codex-claude-code-or-another-mcp-client)
+
 An open-source progression debugger for idle games and tycoons. Simulate a purchase path, replay any player, and turn your pacing target into a failing test. Works offline with zero runtime dependencies.
 
 **Try it in 30 seconds.** Download the source ZIP, extract it and open [index.html](index.html) in your browser. No sign-in or API key. If you have the standalone BalanceKit.html release, just open that file.
