@@ -1,5 +1,11 @@
 # Changes
 
+## 0.5.0 · Visual scenario editor
+
+- Open Scenario editor in the web demo or offline download. Insert and move nodes, wire alternate routes and undo changes.
+- Check economy and player traces, see drop probabilities and combat outcomes, and preview a parameter search.
+- Import and export scenario JSON. Crystal Quarry and its original controls are still available.
+
 ## 0.4.0 · Character matchups
 
 - Compare up to 16 builds per encounter. Inspect cumulative win probability, mean duration and win-only timing percentiles by profile.

@@ -10,7 +10,9 @@ An open-source progression debugger for idle games and tycoons. Simulate a purch
 
 ## Test a multi-currency economy
 
-The [scenario engine](docs/scenarios.md) adds player profiles, offline income, prestige, and branching encounters to the CLI and Node library. Run `node cli.js check examples/mill.json` for a passing two-currency example. Try `node cli.js optimize examples/harbor.json ferry cost 600 1150 12` to repair two failed time checks in a second example. The browser and the original five MCP tools still use the Crystal Quarry format.
+Open the [scenario editor](https://jigballeta.github.io/balancekit/#studio) and select **ferry → Optimize → Search**. Apply the preview to repair both time checks in Tideglass Harbor. Use the [editor guide](docs/editor.md) to trace the change, or read about the [scenario engine](docs/scenarios.md). The five original MCP tools use the Crystal Quarry format.
+
+Run `node cli.js check examples/mill.json` for a passing two-currency example. Try `node cli.js optimize examples/harbor.json ferry cost 600 1150 12` to reproduce a search with 12 samples.
 
 Run `node cli.js loot examples/harbor.json cache` to see how a 3% base drop chance changes with a five-pull guarantee. The [loot guide](docs/scenarios.md#loot-probabilities) explains how to test the percentage of visitors who receive the reward.
 

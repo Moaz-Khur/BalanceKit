@@ -1,0 +1,22 @@
+# Working with scenarios
+
+Open **Scenario editor** from the browser or the offline file. Both work without a server. Switching back to Quarry leaves your scenario intact. Browser changes live in memory until you close the page. Save JSON to keep an editable copy.
+
+## Repair Tideglass Harbor
+
+1. Start with the ferry selected. The two failed P90 checks identify a long delay at the ferry and across the whole project. Click any scope name to focus its node.
+2. Open Players and enter 47. Look at how much that player earns before reaching the ferry. Check the reef node in Node report for the chance of taking each route. Solid lines show the normal path and dashed lines follow a loss.
+3. Click ferry, then Optimize. Pick cost, minimum 600, maximum 1150 and 12 steps. Choose Search. Review the proposal before applying it. The candidate of 700 passes both checks.
+4. Use Undo then Run scenario to reproduce the failure. Redo and run again. Export report includes the input and cohort results. Use Save JSON for a project you can import or run from the CLI.
+
+## Change the graph
+
+Select a node and use Insert after, Insert on loss, or Insert at start. The inserted node reconnects to the existing path. Select a new destination from the route list to change the connection. Keep all nodes reachable and avoid cycles. For a larger rewire, edit Project data as one transaction. A failed validation leaves the prior version intact.
+
+Use drag or Alt + arrow keys on a focused node to reposition it. Fit zooms out. Auto layout clears manual positions. Undo stores the previous 80 revisions. Renaming a node rewrites references but changes that node's random stream. A node referenced by a test requires removing or redirecting the test before deletion.
+
+The inspector edits numeric fields and routes. Project data exposes the full [scenario format](scenarios.md), including currencies and player profiles. Edit checks and Edit drops accept arrays of JSON objects. Apply changes validates the full project. Run scenario after changing inputs. An invalid project cannot replace a working one.
+
+## Browser verification
+
+With Node 20+ and Playwright installed in a development environment, run `node bundle.js` followed by `node scripts/browser.cjs index.html BalanceKit.html`. Install the Playwright Chromium build or set CHROME_BIN to a Chromium executable. This optional harness exercises both files and checks the narrow layout. The app itself has no dependency on Playwright.
