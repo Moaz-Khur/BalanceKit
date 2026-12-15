@@ -1,6 +1,6 @@
 # BalanceKit · Catch the upgrade that makes players wait
 
-**[Try the live demo](https://jigballeta.github.io/balancekit/)** · [Download the offline app](https://github.com/jigballeta/balancekit/releases/latest/download/BalanceKit.html) · [Connect an AI agent](#connect-codex-claude-code-or-another-mcp-client)
+**[Try the live demo](https://jigballeta.github.io/BalanceKit/)** · [Download the offline app](https://github.com/jigballeta/BalanceKit/releases/latest/download/BalanceKit.html) · [Connect an AI agent](#connect-codex-claude-code-or-another-mcp-client)
 
 An open-source progression debugger for idle games and tycoons. Simulate a purchase path, replay any player, and turn your pacing target into a failing test. Works offline with zero runtime dependencies.
 
@@ -12,7 +12,7 @@ An open-source progression debugger for idle games and tycoons. Simulate a purch
 
 ## Test a multi-currency economy
 
-Open the [scenario editor](https://jigballeta.github.io/balancekit/#studio) and select **ferry → Optimize → Search**. Apply the preview to repair both time checks in Tideglass Harbor. Use the [editor guide](docs/editor.md) to trace the change, or read about the [scenario engine](docs/scenarios.md). The five original MCP tools use the Crystal Quarry format.
+Open the [scenario editor](https://jigballeta.github.io/BalanceKit/#studio) and select **ferry → Optimize → Search**. Apply the preview to repair both time checks in Tideglass Harbor. Use the [editor guide](docs/editor.md) to trace the change, or read about the [scenario engine](docs/scenarios.md). The five original MCP tools use the Crystal Quarry format.
 
 Run `node cli.js check examples/mill.json` for a passing two-currency example. Try `node cli.js optimize examples/harbor.json ferry cost 600 1150 12` to reproduce a search with 12 samples.
 
@@ -32,7 +32,7 @@ Choose **Engine export** in Scenario editor for a .balancekit runtime file. Foll
 
 ## Can you spot the bad upgrade?
 
-1. Open [Crystal Quarry](https://jigballeta.github.io/balancekit/#quarry) with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.
+1. Open [Crystal Quarry](https://jigballeta.github.io/BalanceKit/#quarry) with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.
 2. Open **Player replay** and inspect player 47. Compare the cost at levels 7, 8 and 9.
 3. Choose **Optimize** and preview the change from 6× to 2.28×. Apply it, then open **Balance tests**. Peak P90 falls to **179.63 seconds**. All 12 checks pass. 99 players still exceed the limit at least once.
 4. Export a PNG comparison for your team or save a JSON config to reproduce the run. The browser keeps changes in memory until you reload. Import sets a new baseline.
