@@ -449,7 +449,16 @@
     }
     return {total,players}
   }
-  const api={compile,run:s=>evaluate(compile(s)),distribute:s=>evaluate(compile(s),true),inspect,findPlayers,optimize,loot,combat,fields}
+  function compare(project,candidate){
+    compile(candidate)
+    const baseline=evaluate(compile(project))
+    insist(project.seed===candidate.seed&&project.players===candidate.players,'Use identical seeds and player counts')
+    const result=evaluate(compile({...candidate,checks:project.checks}))
+    const regressions=baseline.checks.flatMap((c,i)=>c.pass&&!result.checks[i].pass?[result.checks[i]]:[])
+    return {baseline,candidate:result,completionChange:result.completion-baseline.completion,
+      regressions,pass:regressions.length===0}
+  }
+  const api={compile,run:s=>evaluate(compile(s)),distribute:s=>evaluate(compile(s),true),compare,inspect,findPlayers,optimize,loot,combat,fields}
   if(typeof module!=='undefined')module.exports=api
   else root.Scenario=api
 })(globalThis)

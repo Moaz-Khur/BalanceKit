@@ -30,12 +30,5 @@ register('tune_scenario','Search a numeric node parameter on an inclusive grid. 
   {project,node,field:{type:'string'},min:number,max:number,steps:{type:'integer',minimum:2,maximum:101}},
   ({project,...grid})=>sim.optimize(project,grid))
 register('compare_scenarios','Evaluate both projects against the ORIGINAL checks. Reject a changed seed or cohort size to preserve paired runs.',
-  {project,candidate:project},({project,candidate})=>{
-    sim.compile(candidate)
-    const baseline=sim.run(project)
-    if(project.seed!==candidate.seed||project.players!==candidate.players)throw Error('Use identical seeds and player counts')
-    const result=sim.run({...candidate,checks:project.checks})
-    return {baseline,candidate:result,completionChange:result.completion-baseline.completion,
-      regressions:baseline.checks.flatMap((c,i)=>c.pass&&!result.checks[i].pass?[result.checks[i]]:[])}
-  })
+  {project,candidate:project},({project,candidate})=>sim.compare(project,candidate))
 module.exports=registry

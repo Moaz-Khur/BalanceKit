@@ -49,6 +49,7 @@ node cli.js run examples/quarry.json
 node cli.js inspect examples/quarry.json 47
 node cli.js optimize examples/quarry.json
 node cli.js check examples/tuned.json
+node cli.js compare examples/harbor.json examples/harbor-fixed.json
 node bundle.js
 ```
 

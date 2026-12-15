@@ -17,3 +17,28 @@ jobs:
       - run: node cli.js check examples/tuned.json
       - run: node cli.js check examples/mill.json
       - run: node bundle.js
+      - run: node cli.js compare examples/harbor.json examples/harbor-fixed.json
+  clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --ignore-scripts --no-save --package-lock=false playwright@1.62.1 @modelcontextprotocol/sdk@1.32.2
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:browser
+      - run: npm run test:mcp
+  csharp:
+    runs-on: windows-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node scripts/engines/verify.cjs unity
+        env:
+          CSC_BIN: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe

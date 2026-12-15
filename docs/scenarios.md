@@ -17,6 +17,19 @@ An Evening player in River Mill starts earning 1.6 timber and 0.8 grain per seco
 
 Every ledger column is a per-player mean, including players who stopped early. For each currency, initial + earned − spent − reset = end, subject to floating-point roundoff. Reset is a signed net removal. Restoring a starting wallet can make it negative.
 
+## Catch a regression in CI
+
+```sh
+node cli.js compare examples/harbor.json examples/harbor-fixed.json
+node cli.js check examples/harbor-fixed.json
+```
+
+Compare uses the **baseline's checks** for both projects. It exits 1 only if a previously passing check starts failing. Existing failures are reported but do not block an unrelated change. Reverse the arguments above to reproduce two regressions. Use the separate check command to require all candidate checks to pass, including new ones. Both commands exit 2 for invalid inputs.
+
+Use matching seeds and player counts. Keep node IDs stable to pair random streams. If a referenced node was removed, the comparison rejects the incompatible project. Plan a reviewed migration of the baseline rather than silently dropping tests.
+
+In Node, call `sim.compare(baseline, candidate)`. The top-level pass flag means no newly failed checks. Inspect candidate.pass to see whether every original check passes. A positive completionChange means the completion fraction rose.
+
 ## Construct a project
 
 Use an object with version 1, a title (1–80 characters), a 32-bit unsigned seed, players (1–10,000), start (first node ID), currencies, profiles, nodes and checks. No implicit defaults. Names and IDs must be unique within their respective lists, start with an ASCII letter and contain up to 32 letters, digits, spaces, underscores or hyphens. Display titles can use Unicode. Unsupported keys are rejected.
