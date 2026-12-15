@@ -12,6 +12,8 @@ An open-source progression debugger for idle games and tycoons. Simulate a purch
 
 The [scenario engine](docs/scenarios.md) adds player profiles, offline income, prestige, and branching encounters to the CLI and Node library. Run `node cli.js check examples/mill.json` for a passing two-currency example. Try `node cli.js optimize examples/harbor.json ferry cost 600 1150 12` to repair two failed time checks in a second example. The browser and the original five MCP tools still use the Crystal Quarry format.
 
+Run `node cli.js loot examples/harbor.json cache` to see how a 3% base drop chance changes with a five-pull guarantee. The [loot guide](docs/scenarios.md#loot-probabilities) explains how to test the percentage of visitors who receive the reward.
+
 ## Can you spot the bad upgrade?
 
 1. Crystal Quarry starts with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.

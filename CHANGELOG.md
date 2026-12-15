@@ -1,5 +1,11 @@
 # Changes
 
+## 0.3.0 · Loot probability analysis
+
+- Run `node cli.js loot examples/harbor.json cache` for expected rewards, the first-drop curve and the effect of guarantees.
+- Check the fraction of visitors finding an item. Compare actual drops and unique recipients to the analytical result.
+- The HTML download continues to run the original Quarry demo. Use the source archive for the CLI and library.
+
 ## 0.2.0 · Multi-currency economies
 
 - Run versioned scenarios through the CLI or scenario.js. Follow balances through purchases, offline time and prestige resets.

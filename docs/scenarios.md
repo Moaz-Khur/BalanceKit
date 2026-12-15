@@ -54,3 +54,13 @@ console.log(player.profile, baseline.pass, proposal.value, proposal.report.pass)
 ```
 
 The grid includes both endpoints and rounds discrete fields to integers, skipping duplicates. It minimizes the number of failed tests, then the sum of each miss divided by the larger of one or its bound (missing observations incur a large penalty), then distance from the starting value. Ties retain the lower value. If no candidate passes, the result still contains failures. The best sampled point is only optimal on this grid. No player data leaves the process.
+
+## Loot probabilities
+
+Run `node cli.js loot examples/harbor.json cache` or call `sim.loot(project, 'cache')`. The calculation follows the probability of every possible streak of misses before each pull. On the guarantee pull, the last item always drops. Any natural or guaranteed drop of that item resets the streak. This calculation assumes entry into the node.
+
+The default cache offers a 3% base chance of Opal. With five pulls and a five-pull guarantee, every visitor receives at least one Opal. The guarantee triggers for about 88.53% of visitors, those missing all four initial chances. Setting pity to 0 gives only about 14.13% of visitors an Opal in five pulls.
+
+- Base is the ordinary probability. Expected is the mean count per visit. AtLeastOne is the probability of any hit. ExpectedCurrency aggregates item values across a visit.
+- First.curve gives the cumulative probability of the first target hit through each pull. Its p50 and p90 are pull counts, or null if the probability is never reached. Forced is the mean number of guarantee triggers per visit.
+- In cohort reports, hits counts visitors with at least one drop in each item slot. Drops counts all awards including duplicates. A check such as `{"metric":"hit","node":"cache","item":"Opal","min":0.95}` tests the sampled fraction of visitors. Pair it with a reach check if the reward should be accessible to most players.

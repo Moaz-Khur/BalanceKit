@@ -107,10 +107,12 @@
     visit(s.start)
     insist(ids.size===visited.size,'Unreachable node '+[...ids].find(id=>!visited.has(id)))
     for(const c of s.checks){
-      record(c,['node','metric','min','max'],'check')
+      record(c,['node','metric','min','max','item'],'check')
       const local='node' in c
       if(local)insist(ids.has(c.node),'Missing test node')
-      insist(['p50','p90',...(local?['success','reach']:['completion'])].includes(c.metric),'Invalid metric '+c.metric)
+      insist(['p50','p90',...(local?['success','reach','hit']:['completion'])].includes(c.metric),'Invalid metric '+c.metric)
+      if(c.metric==='hit')insist(nodes.get(c.node).items?.some(i=>i.name===c.item),'Select a loot item for hit')
+      else insist(!('item' in c),'Only hit checks take an item')
       const high=['p50','p90'].includes(c.metric)?1e12:1
       insist('min' in c||'max' in c,'Set a test bound')
       if('min' in c)num(c.min,0,high,'minimum')
@@ -232,9 +234,61 @@
     const at=p=>values[Math.ceil(values.length*p)-1]
     return {p10:at(.1),p50:at(.5),p90:at(.9)}
   }
+  // Probability mass by streak length. For each item, discard paths on its
+  // first hit to measure the probability of seeing it during this visit.
+  function loot(s,id){
+    const n=compile(s).nodes.get(id)
+    insist(n?.type==='loot','Expected a loot node')
+    const total=n.items.reduce((sum,item)=>sum+item.weight,0)
+    const last=n.items.length-1
+    const target=n.items[last].weight/total
+    const size=n.pity||1
+    function walk(excluded){
+      const states=new Float64Array(size)
+      states[0]=1
+      const base=excluded<0?0:n.items[excluded].weight/total
+      let hits=0,forced=0
+      const cumulative=[]
+      for(let pull=0;pull<n.pulls;pull++){
+        let reset=0
+        // Descending order allows a single rolling state vector.
+        for(let i=size-1;i>=0;i--){
+          const mass=states[i]
+          const force=i+1===n.pity
+          if(force)forced+=mass
+          const p=force?1:target
+          if(excluded===last)hits+=mass*p
+          else reset+=mass*p
+          const other=force||excluded===last?0:base
+          hits+=mass*other
+          const miss=mass*Math.max(0,1-p-other)
+          if(n.pity&&i+1<size)states[i+1]=miss
+          if(!n.pity)reset+=miss
+        }
+        states[0]=reset
+        const guaranteed=excluded===last&&n.pity>0&&pull+1>=n.pity
+        cumulative.push(guaranteed?1:Math.min(1,hits))
+      }
+      return {forced,cumulative}
+    }
+    const {forced}=walk(-1)
+    const expectedCurrency=Object.fromEntries(s.currencies.map(c=>[c.name,0]))
+    let curve
+    const items=n.items.map((item,i)=>{
+      const base=item.weight/total
+      const expected=(n.pulls-forced)*base+(i===last?forced:0)
+      expectedCurrency[item.currency]+=item.value*expected
+      const {cumulative}=walk(i)
+      if(i===last)curve=cumulative
+      return {name:item.name,base,expected,atLeastOne:cumulative.at(-1)}
+    })
+    const at=q=>curve.findIndex(v=>v>=q)+1||null
+    return {id,pulls:n.pulls,pity:n.pity,target:n.items[last].name,items,forced,
+      expectedCurrency,first:{p50:at(0.5),p90:at(0.9),curve}}
+  }
   function evaluate(plan){
     const {s}=plan
-    const stats=new Map(s.nodes.map(n=>[n.id,{times:[],wins:0,drops:n.items?.map(()=>0)??null}]))
+    const stats=new Map(s.nodes.map(n=>[n.id,{times:[],wins:0,drops:n.items?.map(()=>0)??null,hits:n.items?.map(()=>0)??null}]))
     const profiles=new Map(s.profiles.map(p=>[p.name,{name:p.name,players:0,finished:0,times:[]}]))
     const ledger={},times=[],outcomes={finished:0,blocked:0,abandoned:0,defeated:0}
     for(const c of s.currencies)ledger[c.name]={initial:c.initial,earned:0,spent:0,reset:0,end:0}
@@ -248,7 +302,7 @@
         const a=stats.get(e.id)
         a.times.push(e.seconds)
         if(e.success)a.wins++
-        if(e.drops)e.drops.forEach((v,j)=>a.drops[j]+=v)
+        if(e.drops)e.drops.forEach((v,j)=>{a.drops[j]+=v;if(v)a.hits[j]++})
       }
       for(const {name} of s.currencies){
         for(const key of ['earned','spent','reset'])ledger[name][key]+=t.ledger[name][key]
@@ -257,11 +311,13 @@
     }
     for(const row of Object.values(ledger))for(const key of ['earned','spent','reset','end'])row[key]/=s.players
     const nodes=Array.from(stats,([id,a])=>({id,visits:a.times.length,reach:a.times.length/s.players,
-      success:a.times.length?a.wins/a.times.length:null,drops:a.drops,...percentiles(a.times)}))
+      success:a.times.length?a.wins/a.times.length:null,drops:a.drops,hits:a.hits,...percentiles(a.times)}))
     const finish=percentiles(times),completion=times.length/s.players
     const checks=s.checks.map(c=>{
       const row=c.node?nodes.find(n=>n.id===c.node):{completion,...finish}
-      const value=row[c.metric]??null
+      const value=c.metric==='hit'&&row.visits
+        ?row.hits[plan.nodes.get(c.node).items.findIndex(i=>i.name===c.item)]/row.visits
+        :row[c.metric]??null
       return {...c,value,pass:value!==null&&value>=(c.min??0)&&value<=(c.max??Infinity)}
     })
     return {players:s.players,seed:s.seed,completion,finish,outcomes,ledger,nodes,
@@ -303,7 +359,7 @@
     }
     return {...best,results}
   }
-  const api={compile,run:s=>evaluate(compile(s)),inspect,optimize,fields}
+  const api={compile,run:s=>evaluate(compile(s)),inspect,optimize,loot,fields}
   if(typeof module!=='undefined')module.exports=api
   else root.Scenario=api
 })(globalThis)
