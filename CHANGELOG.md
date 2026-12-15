@@ -1,5 +1,11 @@
 # Changes
 
+## 0.4.0 · Character matchups
+
+- Compare up to 16 builds per encounter. Inspect cumulative win probability, mean duration and win-only timing percentiles by profile.
+- Run `node cli.js combat examples/harbor.json reef examples/builds.json` from the extracted source. Use player replay for individual turns.
+- The offline HTML app still contains the Quarry demo. The matchup tools ship in the Node library and CLI.
+
 ## 0.3.0 · Loot probability analysis
 
 - Run `node cli.js loot examples/harbor.json cache` for expected rewards, the first-drop curve and the effect of guarantees.

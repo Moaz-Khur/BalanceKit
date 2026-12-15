@@ -64,3 +64,11 @@ The default cache offers a 3% base chance of Opal. With five pulls and a five-pu
 - Base is the ordinary probability. Expected is the mean count per visit. AtLeastOne is the probability of any hit. ExpectedCurrency aggregates item values across a visit.
 - First.curve gives the cumulative probability of the first target hit through each pull. Its p50 and p90 are pull counts, or null if the probability is never reached. Forced is the mean number of guarantee triggers per visit.
 - In cohort reports, hits counts visitors with at least one drop in each item slot. Drops counts all awards including duplicates. A check such as `{"metric":"hit","node":"cache","item":"Opal","min":0.95}` tests the sampled fraction of visitors. Pair it with a reach check if the reward should be accessible to most players.
+
+## Character matchups
+
+Run `node cli.js combat examples/harbor.json reef examples/builds.json` or use `sim.combat(project, 'reef', builds)`. The optional [build list](../examples/builds.json) overrides health, power, critical probability and/or seconds per turn. Unspecified stats use the encounter defaults. Each build needs a unique name. Compare up to 16.
+
+The model tracks the probability of still fighting after each turn by critical-hit count. Each turn costs one interval, including the opening and final turns. The player deals power × profile skill, doubled on a critical hit. If the opponent survives, the player loses enemyPower health. A win on the final possible turn counts. Health and critical events are independent across encounters.
+
+Each profile reports cumulative win probability by turn (curve), total win probability (win), mean duration of all outcomes (meanSeconds) and median and P90 durations among wins (p50WinSeconds and p90WinSeconds). When victory is impossible, win durations are null. The overall win fraction and mean duration use the project's initial profile weights. If earlier nodes filter visitors, the observed success fraction in run may differ. Use inspect to examine the actual route and individual critical hits.

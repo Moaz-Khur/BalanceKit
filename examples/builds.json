@@ -1,0 +1,5 @@
+[
+  {"name":"Sprinter","health":32,"power":12,"critical":0.4,"interval":1.25},
+  {"name":"Guardian","health":52,"power":11,"critical":0.12,"interval":2.5},
+  {"name":"Navigator","health":40,"power":13,"critical":0.17,"interval":2}
+]

@@ -14,6 +14,10 @@ The [scenario engine](docs/scenarios.md) adds player profiles, offline income, p
 
 Run `node cli.js loot examples/harbor.json cache` to see how a 3% base drop chance changes with a five-pull guarantee. The [loot guide](docs/scenarios.md#loot-probabilities) explains how to test the percentage of visitors who receive the reward.
 
+## Compare character builds
+
+Run `node cli.js combat examples/harbor.json reef examples/builds.json` to compare three characters in the same encounter. The Sprinter wins about 68% of the time in this model and averages seven seconds per encounter. The Guardian wins every matchup and averages 19 seconds. [Inspect the assumptions](docs/scenarios.md#character-matchups) before applying the comparison to your game.
+
 ## Can you spot the bad upgrade?
 
 1. Crystal Quarry starts with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.

@@ -286,6 +286,50 @@
     return {id,pulls:n.pulls,pity:n.pity,target:n.items[last].name,items,forced,
       expectedCurrency,first:{p50:at(0.5),p90:at(0.9),curve}}
   }
+  // Track paths that have not yet ended by number of critical hits so far.
+  // Each turn adds its survival probability to the expected duration.
+  function matchup(n,p){
+    const curve=[],damage=n.power*p.skill
+    let active=[1],win=0,meanSeconds=0
+    for(let round=1;round<=500;round++){
+      const next=new Float64Array(round+1)
+      for(let crits=0;crits<active.length;crits++){
+        const mass=active[crits]
+        if(!mass)continue
+        meanSeconds+=n.interval*mass
+        for(let add=0;add<=1;add++){
+          const chance=mass*(add?n.critical:1-n.critical)
+          if((round+crits+add)*damage>=n.enemyHealth)win+=chance
+          else next[crits+add]+=chance
+        }
+      }
+      curve.push(Math.min(1,win))
+      if(round*n.enemyPower>=n.health||!next.some(v=>v>0))break
+      active=next
+    }
+    win=curve.at(-1)
+    const quantile=q=>win?(curve.findIndex(value=>value>=q*win)+1)*n.interval:null
+    return {name:p.name,win,meanSeconds,p50WinSeconds:quantile(.5),p90WinSeconds:quantile(.9),curve}
+  }
+  function combat(s,id,builds=[]){
+    const n=compile(s).nodes.get(id)
+    insist(n?.type==='combat','Expected a combat node')
+    insist(Array.isArray(builds)&&builds.length<=16,'Provide up to 16 builds')
+    named(builds,'name')
+    const total=s.profiles.reduce((v,p)=>v+p.weight,0)
+    function summarize(spec){
+      const profiles=s.profiles.map(p=>matchup(spec,p))
+      const avg=k=>profiles.reduce((v,row,i)=>v+row[k]*s.profiles[i].weight,0)/total
+      return {win:Math.min(1,avg('win')),meanSeconds:avg('meanSeconds'),profiles}
+    }
+    return {id,...summarize(n),builds:builds.map(build=>{
+      record(build,['name','health','power','critical','interval'],'build')
+      const {name,...stats}=build
+      const spec={...n,...stats}
+      compile({...s,nodes:s.nodes.map(row=>row.id===id?spec:row)})
+      return {name,...summarize(spec)}
+    })}
+  }
   function evaluate(plan){
     const {s}=plan
     const stats=new Map(s.nodes.map(n=>[n.id,{times:[],wins:0,drops:n.items?.map(()=>0)??null,hits:n.items?.map(()=>0)??null}]))
@@ -359,7 +403,7 @@
     }
     return {...best,results}
   }
-  const api={compile,run:s=>evaluate(compile(s)),inspect,optimize,loot,fields}
+  const api={compile,run:s=>evaluate(compile(s)),inspect,optimize,loot,combat,fields}
   if(typeof module!=='undefined')module.exports=api
   else root.Scenario=api
 })(globalThis)
