@@ -22,10 +22,10 @@
     el('notice').className=error?'bad':''
   }
   const summarize=()=>msg(report?report.players+' players   /   '+pct(report.completion)+' finished   /   Median '+sec(report.finish?.p50)+'   /   '+report.checks.filter(c=>!c.pass).length+' failed checks':'Edited · Run scenario to refresh results')
-  function save(value,name){
+  function save(value,name,extension='.json'){
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}))
-    a.download=name+'.json'
+    a.download=name+extension
     a.click()
     setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   }
@@ -94,6 +94,10 @@
     finally{e.target.value=''}
   }
   on('saveProject',()=>{save(s,'scenario');lastSaved=JSON.stringify(s);msg('Scenario JSON exported')})
+  on('engineExport',()=>{
+    save(BalanceExchange.encode(s),'project','.balancekit')
+    msg('Runtime data exported for Unity, Godot and Roblox. Save JSON separately to keep your editable project.')
+  })
   on('reportSave',()=>{if(report)save({scenario:s,report},'results')})
   on('runProject',run)
   on('undo',()=>mutate(()=>history.undo()))

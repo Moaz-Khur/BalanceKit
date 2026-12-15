@@ -24,6 +24,10 @@ Run `node cli.js combat examples/harbor.json reef examples/builds.json` to compa
 
 Choose **Open → Summit Trail** in the scenario editor. Open **Players → Find player** and filter by abandoned. Inspect a player's route and expand the training details. This fixture intentionally fails its completion goal despite passing its early progression check. [Run the same query from the command line](docs/scenarios.md#trace-a-behavior).
 
+## Use the numbers in a game
+
+Choose **Engine export** in Scenario editor for a .balancekit runtime file. Follow the [integration guide](docs/engines.md) for the Godot loader, Unity importer or Roblox Studio plugin. The Godot loader ran in the engine. Unity and Roblox editor behavior was tested using host simulations, so check native import in a test project before adopting it.
+
 ## Can you spot the bad upgrade?
 
 1. Crystal Quarry starts with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.8.0 · Engine adapters
+
+- Export validated runtime data with precomputed level costs and cumulative drop thresholds from the editor or CLI.
+- Use the Godot 4 loader, Unity asset importer, or Roblox Studio plugin and Luau reader in the source release.
+- The integration guide includes portable fixtures, expected results and the limits of each adapter test.
+
 ## 0.7.0 · Scenario tools for MCP
 
 - Eight new read-only tools join the original five. Load examples, filter and replay players, analyze combat and loot, tune a parameter and compare candidates against the original tests.

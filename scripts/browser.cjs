@@ -80,6 +80,11 @@ async function exercise(browser,filename){
   await click('#openProject');await click('#openMill')
   assert.match(await read('#notice'),/0 failed/)
   await click('#openProject');await click('#openSummit')
+  const asset=page.waitForEvent('download')
+  await click('#engineExport')
+  const resource=await asset
+  assert.equal(resource.suggestedFilename(),'project.balancekit')
+  assert.deepEqual(JSON.parse(fs.readFileSync(await resource.path())),require('../exchange').encode(require('../examples/summit.json')))
   await view('players')
   await click('#findPlayer')
   await page.selectOption('#outcome','defeated')
