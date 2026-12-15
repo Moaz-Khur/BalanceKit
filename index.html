@@ -1,14 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BalanceKit · Progression debugger</title><link rel="stylesheet" href="style.css"></head>
-<body>
-<link rel="stylesheet" href="studio.css">
-<header><div class="wrap bar"><strong class="brand"><svg width="31" height="33" viewBox="0 0 32 34" aria-hidden="true"><path fill="#70f5c3" d="M1 9 16 1l15 8-15 8zM1 14l15 8 15-8v6l-15 8L1 20z"/><path fill="#368f82" d="m1 24 15 8 15-8-15 10z"/></svg>BalanceKit</strong><small class="version">v0.8</small><span class="spacer"></span><button id="about">How it works</button><button id="agents"><b>⌘</b> Connect agent</button></div></header>
-<nav id="workspace" class="wrap"><button id="classicMode" aria-pressed="true">Crystal Quarry</button><button id="studioMode" aria-pressed="false">Scenario editor</button></nav>
+<title>BalanceKit · Game balance debugger</title><link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="studio.css"></head><body>
+<header class="bar"><strong class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="currentColor" d="M0 23 7 3h6L6 23zm8 0 7-20h6l-7 20zm8 0 4-11h6l-4 11z"/></svg>BalanceKit</strong>
+<nav id="workspace" aria-label="Workspace"><button id="studioMode" aria-pressed="true">Scenario editor</button><button id="classicMode" aria-pressed="false">Crystal Quarry</button></nav>
+<span class="spacer"></span><button id="agents">Connect agent</button><button id="about" title="How it works" aria-label="How it works"></button><button id="theme"></button></header>
 <main id="classic" class="wrap">
-<section class="bar title"><div><div class="eyebrow">PROGRESSION DEBUGGER</div><h1>Crystal Quarry</h1></div>
+<section class="bar title"><h1>Crystal Quarry</h1>
 <span class="spacer"></span>
-<input type="file" id="file" accept=".json" hidden><button id="import">↑ &nbsp;Import</button><button id="export">↓ &nbsp;Export</button><button class="primary" id="tune">✧ &nbsp;Optimize</button></section>
+<input type="file" id="file" accept=".json" hidden><button id="import">Import</button><button id="export">Export</button><button class="primary" id="tune">Optimize</button></section>
 <div class="grid">
 <section>
 <div class="metrics panel" id="metrics"></div>
@@ -33,25 +33,28 @@
 <footer class="bar"><span>● &nbsp;Local simulation</span><span class="spacer"></span> Seeded model · No telemetry</footer>
 </main>
 <main id="studio" class="wrap" hidden>
-<div class="tools">
+<div class="tools projectBar">
 <h1 id="projectName"></h1>
 <button id="openProject">Open</button><button id="saveProject">Save JSON</button><button id="engineExport">Engine export</button>
-<button id="undo">Undo</button><button id="redo">Redo</button>
-<button id="settings">Project data</button>
+<button id="settings">Project data</button><span class="spacer"></span>
 <button id="runProject" class="primary">Run scenario</button>
 </div>
-<div id="notice" role="status"></div>
 <div id="workbench">
 <section class="stage">
-<div class="tools"><strong>Flow</strong><button id="arrange">Auto layout</button><button id="insertFirst">Insert at start</button><span class="spacer"></span><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoom" title="Fit graph">Fit</button><button id="zoomIn" aria-label="Zoom in">+</button></div>
+<div class="tools flowTools"><strong>Scenario flow</strong><span id="nodeCount"></span>
+<button id="undo" aria-label="Undo" title="Undo"></button><button id="redo" aria-label="Redo" title="Redo"></button>
+<span class="spacer"></span><button id="insertFirst">Insert at start</button><button id="arrange">Auto layout</button></div>
 <div id="viewport" tabindex="0" aria-label="Scrollable scenario graph"><div id="extent"><div id="world"></div></div></div>
+<div class="tools scaleTools"><span class="routeKey">Main path</span><span class="routeKey alternate">Alternate</span><span class="spacer"></span><button id="zoomOut" aria-label="Zoom out"></button><span id="scaleValue"></span><button id="zoomIn" aria-label="Zoom in"></button><button id="zoom" aria-label="Fit graph" title="Fit graph"></button></div>
 <div class="tools" id="views"><button data-view="checks">Checks</button><button data-view="economy">Economy</button><button data-view="players">Players</button><button data-view="detail">Node report</button><button data-view="tune">Optimize</button><button id="reportSave">Export report</button></div>
 <div id="results"></div>
 </section>
 <aside id="inspector" aria-label="Node inspector"></aside>
 </div>
+<footer class="bar"><div id="notice" role="status"></div><span class="spacer"></span><span class="version">v0.9</span></footer>
 <input id="scenarioFile" type="file" accept=".json" hidden>
 </main>
-<dialog><div class="line"><h2 id="heading"></h2><button aria-label="Close" id="close">×</button></div><div id="body"></div></dialog>
+<dialog aria-labelledby="heading"><div class="line"><h2 id="heading"></h2><button aria-label="Close" id="close">×</button></div><div id="body"></div></dialog>
+<script src="ui.js"></script>
 <script src="core.js"></script><script src="app.js"></script>
 <script src="scenario.js"></script><script src="exchange.js"></script><script src="editor.js"></script><script src="samples.js"></script><script src="studio.js"></script></body></html>

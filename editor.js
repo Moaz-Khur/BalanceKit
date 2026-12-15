@@ -25,8 +25,17 @@
       const d=depths.get(n.id)
       for(const to of [n.next,n.fail])if(to)depths.set(to,Math.max(depths.get(to),d+1))
       const row=rows[d]||0
-      result[n.id]={x:n.x??32+222*d,y:n.y??64+124*row}
+      result[n.id]={x:n.x??32+222*d,y:n.y??64+148*row}
       rows[d]=row+1
+    }
+    if(rows.every(count=>count===1)&&s.nodes.length>=5){
+      const columns=Math.min(6,Math.ceil(s.nodes.length/Math.ceil(s.nodes.length/4)))
+      for(const n of s.nodes){
+        const depth=depths.get(n.id)
+        const row=Math.floor(depth/columns)
+        const col=row%2?columns-1-depth%columns:depth%columns
+        result[n.id]={x:n.x??32+236*col,y:n.y??30+156*row}
+      }
     }
     return result
   }

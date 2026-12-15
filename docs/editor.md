@@ -2,6 +2,8 @@
 
 Open **Scenario editor** from the browser or the offline file. Both work without a server. Switching back to Quarry leaves your scenario intact. Browser changes live in memory until you close the page. Save JSON to keep an editable copy.
 
+The editor opens with the ferry selected. The inspector plots visit counts against seconds at the selected node. A dashed rule marks the first upper P90 limit when it falls within the plot. The bars group nearby times. For exact decisions use the checks table, which compares unrounded values. Its small horizontal bars show the observed value relative to the target marker. Each timing row has its own scale. The highlighted row follows the node you select. Toggle light or dark mode in the header.
+
 ## Repair Tideglass Harbor
 
 1. Start with the ferry selected. The two failed P90 checks identify a long delay at the ferry and across the whole project. Click any scope name to focus its node.

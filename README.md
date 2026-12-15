@@ -6,7 +6,9 @@ An open-source progression debugger for idle games and tycoons. Simulate a purch
 
 **Try it in 30 seconds.** Download the source ZIP, extract it and open [index.html](index.html) in your browser. No sign-in or API key. If you have the standalone BalanceKit.html release, just open that file.
 
-![A purple baseline spikes at level eight while the revised mint curve stays under the three-minute target](preview.png)
+![Tideglass Harbor with the ferry selected, its wait-time histogram and the two failed pacing checks](preview.png)
+
+[Open the dark workspace preview](docs/dark.png) · [See the Quarry comparison](docs/quarry.png)
 
 ## Test a multi-currency economy
 
@@ -30,7 +32,7 @@ Choose **Engine export** in Scenario editor for a .balancekit runtime file. Foll
 
 ## Can you spot the bad upgrade?
 
-1. Crystal Quarry starts with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.
+1. Open [Crystal Quarry](https://jigballeta.github.io/balancekit/#quarry) with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.
 2. Open **Player replay** and inspect player 47. Compare the cost at levels 7, 8 and 9.
 3. Choose **Optimize** and preview the change from 6× to 2.28×. Apply it, then open **Balance tests**. Peak P90 falls to **179.63 seconds**. All 12 checks pass. 99 players still exceed the limit at least once.
 4. Export a PNG comparison for your team or save a JSON config to reproduce the run. The browser keeps changes in memory until you reload. Import sets a new baseline.

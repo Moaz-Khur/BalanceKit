@@ -1,45 +1,127 @@
-[hidden]{display:none!important}
-#workspace{display:flex;gap:18px;padding-top:12px;border-bottom:1px solid var(--border)}
-#workspace button,#views button,.jump{border:none;border-radius:0;background:none;padding:9px 2px;color:var(--muted)}
-#workspace button[aria-pressed=true],#views button[aria-pressed=true]{border-bottom:2px solid var(--mint);color:var(--fg)}
-#workspace button:hover,#views button:hover,.jump{color:var(--mint)}
-#studio{padding:16px 0}
-#studio h1{font-size:22px;letter-spacing:-.4px;margin:0 auto 0 0;overflow-wrap:anywhere}
-#studio button,#studio input,#studio select{font-size:13px;padding:6px 9px;border-radius:5px}
-#studio button:disabled{cursor:default;color:#8a99ac;border-color:var(--border);background:none}
-.tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-#notice{padding:10px 0;font-size:13px;min-height:40px;overflow-wrap:anywhere}
-#workbench{display:grid;grid-template-columns:minmax(0,1fr) 286px;background:var(--card);border:1px solid var(--border)}
-.stage{min-width:0}
-.stage>.tools{padding:9px 14px}
-#inspector{border-left:1px solid var(--border);padding:16px}
-#inspector input,#inspector select{width:136px}
-#inspector h3{font-size:14px;letter-spacing:0}
-#viewport{position:relative;isolation:isolate;overflow:auto;height:clamp(265px,36vh,460px);background-color:#10141b;background-image:radial-gradient(#293542 1px,transparent 1px);background-size:16px 16px;border-block:1px solid var(--border)}
-#extent{position:relative;overflow:hidden}
+#studio{display:flex;flex-direction:column;height:calc(100dvh - 52px);min-height:670px}
+.projectBar{background:var(--surface);padding:10px 18px;border-bottom:1px solid var(--line)}
+#projectName{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:90px;max-width:36vw;padding-right:18px;border-right:1px solid var(--line)}
+#runProject{padding-inline:16px}
+#notice{white-space:pre-wrap;font-size:12px;overflow-wrap:anywhere}
+#workbench{display:grid;grid-template-columns:minmax(0,1fr) clamp(282px,24vw,356px);flex:1;min-height:0;background:var(--surface)}
+.stage{min-width:0;display:grid;grid-template-rows:46px minmax(0,1fr) 38px 44px clamp(222px,27vh,350px);min-height:0}
+.flowTools,.scaleTools{padding-inline:18px;background:var(--bg)}
+.flowTools strong,.inspectorTitle{font-size:14px;font-weight:600}
+#nodeCount{color:var(--muted);font-size:12px;border-right:1px solid var(--strong);padding-right:14px}
+#viewport{position:relative;isolation:isolate;overflow:auto;background:radial-gradient(var(--grid) .9px,transparent 1px) 0 0/17px 17px,var(--bg);display:flex}
+#extent{position:relative;overflow:hidden;margin:auto;flex:none}
 #world{position:absolute;transform-origin:top left}
 #edges{position:absolute;inset:0;overflow:visible;pointer-events:none}
-#studio .flowNode{position:absolute;display:grid;align-content:center;width:174px;height:84px;text-align:left;touch-action:none;cursor:grab;padding:10px 14px;background:#1c2431;user-select:none}
+.flowNode{position:absolute;display:flex;flex-direction:column;gap:0;align-items:stretch;width:178px;height:96px;text-align:left;touch-action:none;cursor:grab;padding:0;background:var(--surface);border:1px solid var(--strong);border-radius:7px;box-shadow:0 2px 3px #1836590d,0 4px 12px #1b2e4e06;user-select:none;overflow:hidden}
+.flowNode:hover{background:var(--surface);border-color:var(--blue)}
 .flowNode strong,.flowNode small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.flowNode strong{font-size:15px;font-weight:600}
-#studio .flowNode[aria-pressed=true]{border-color:var(--mint);background:#192d30;z-index:1}
-#studio .flowNode:active{cursor:grabbing}
-#studio #views{border-bottom:1px solid var(--border);gap:12px;padding-block:5px}
-#studio #views button{border-radius:0;padding-inline:0}
-#studio #views #reportSave{margin-left:auto}
-#results{overflow:auto;max-height:440px;padding:11px 16px;min-height:150px}
-#results table{margin-top:4px;white-space:nowrap}
-#studio .jump{padding:0;text-decoration:underline;text-underline-offset:3px}
-#studio p{padding:9px 0;color:var(--muted)}
-#studio #results input{width:77px}
-#dataEditor{font:13px/1.5 Consolas,monospace}
-#issue{overflow-wrap:anywhere}
-:focus-visible{outline:2px solid #8bdfff;outline-offset:2px}
-@media(max-width:850px){
-#workbench{display:flex;flex-direction:column}
-#inspector{border-left:0;border-top:1px solid var(--border)}
-#inspector input,#inspector select{width:55%}
-#studio h1{flex-basis:100%}
-#studio #views{gap:7px}
-#results{max-height:290px}
+.flowNode strong{font-size:16px;font-weight:600;padding:7px 12px 1px}
+.flowNode>small{font:12px/1.5 var(--mono);padding:0 12px 8px}
+.flowNode[aria-pressed=true]{border-color:var(--blue);outline:2px solid var(--blue);outline-offset:-1px;z-index:1}
+.flowNode:focus-visible{outline-offset:3px}
+.flowNode:active{cursor:grabbing;transform:none}
+.flowNode{transition:none}
+#inspector .hist h3{margin-top:0}
+.flowNode[aria-pressed=true] strong{color:var(--blue)}
+.flowNode[data-kind=choice] .nodeHead>.glyph{color:var(--branch)}
+#results tr:has(.jump[aria-current=true]){background:var(--tint)}
+#results .jump[aria-current=true]{font-weight:600}
+.gauge{display:inline-block;height:6px;position:relative;background:var(--line);width:clamp(60px,9vw,140px);margin:0 12px;vertical-align:middle}
+.gauge i{display:block;height:100%;background:var(--wire)}
+.gauge.missed i{background:var(--red)}
+.gauge::before{content:"";position:absolute;top:-3px;height:12px;left:var(--mark);border-left:2px solid var(--text)}
+.checkData{display:flex;justify-content:flex-end;align-items:center}
+.checkData>span:first-child{min-width:70px}
+.nodeHead{height:34px;flex:none;background:var(--field);padding:0 11px;gap:7px;border-bottom:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:500;text-transform:capitalize}
+.nodeHead small{font:11px var(--mono)}
+.nodeHead .glyph,.kind .glyph{color:var(--blue)}
+.nodeHead .bad .glyph{color:var(--bad)}
+[data-kind=combat] .nodeHead>.glyph{color:var(--bad)}
+[data-kind=loot] .nodeHead>.glyph,[data-kind=prestige] .nodeHead>.glyph{color:var(--purple)}
+[data-kind=offline] .nodeHead>.glyph{color:var(--good)}
+.flowNode[aria-pressed=true] .nodeHead{background:var(--tint);color:var(--blue)}
+.scaleTools{font-size:12px;gap:4px;color:var(--muted)}
+#scaleValue{font-family:var(--mono);width:36px;text-align:center}
+.routeKey{display:inline-flex;align-items:center;gap:7px;margin-right:13px}
+.routeKey::before{content:"";width:22px;border-top:2px solid var(--wire)}
+.routeKey.alternate::before{border-top:2px dashed var(--branch)}
+#inspector{border-left:1px solid var(--line);padding:0 18px 16px;overflow:auto}
+.inspectorTitle{height:46px;border-bottom:1px solid var(--line);margin:0 -18px 14px;padding:0 18px}
+.kind{text-transform:capitalize;font-size:12px;font-weight:500}
+#inspector label{margin:7px 0}
+#inspector input,#inspector select{width:53%;min-width:0;min-height:30px;padding:5px 7px}
+#inspector #nodeId{text-align:left;font-family:inherit}
+#inspector .tools{flex-wrap:wrap;gap:4px;margin-left:-7px}
+#inspector #remove{color:var(--bad)}
+#inspector h3{margin-top:15px}
+.hist{padding-top:13px;margin-top:15px;border-top:1px solid var(--line)}
+.hist h3{padding:0;margin:0;border:none}
+.hist svg{display:block;width:100%;height:78px;margin:4px 0;overflow:visible}
+.hist .stats{margin-top:10px;font-size:12px}
+.stats b{color:var(--text);font:13px var(--mono)}
+.nochart{margin:14px 0;font-size:13px}
+#views{border-block:1px solid var(--line);padding:0 16px;gap:clamp(6px,1.2vw,22px);overflow:auto}
+#views button{flex:none}
+#reportSave{margin-left:auto}
+#results{overflow:auto;min-width:0}
+#results .tools,#results>p,#results details,#proposal{padding:12px 17px}
+#proposal p{margin-bottom:10px}
+#results .tools{flex-wrap:wrap}
+#results input{width:78px}
+#results table{white-space:nowrap}
+#results th{position:sticky;top:0;z-index:1}
+#results td,#results th{padding:8px 18px}
+#results td:first-child,#results th:first-child,#results td:nth-child(2),#results th:nth-child(2){text-align:left;font-family:inherit}
+#results .jump{color:var(--blue);font-weight:500;text-decoration:underline;text-decoration-color:transparent;text-underline-offset:3px;border:none;padding:0;min-height:20px}
+#results .jump:hover{text-decoration-color:currentColor}
+#results details{border-top:1px solid var(--line)}
+.verdict{display:inline-flex;gap:4px;font:500 13px "Segoe UI",sans-serif;align-items:center}
+.verdict .glyph{width:14px;height:14px;stroke-width:2.3}
+.tools{flex-wrap:nowrap}
+@media(max-width:1050px){
+  .gauge{display:none}
+  #views .glyph{display:none}
+  .tools{gap:4px}
+  .projectBar{padding:9px}
+  .projectBar button{padding-inline:7px}
+}
+@media(max-width:900px){
+  #studio{height:auto;min-height:0}
+  #workbench{display:flex;flex-direction:column}
+  .stage{grid-template-rows:45px 290px 38px 43px auto}
+  #results{min-height:140px;max-height:330px}
+  #inspector{border-left:0;border-top:1px solid var(--line)}
+  .projectBar{flex-wrap:wrap}
+  #projectName{max-width:none;flex:1;border:0}
+  .projectBar .spacer{display:none}
+  .projectBar button{order:2}
+  .projectBar #runProject{order:0}
+  #inspector input,#inspector select{max-width:230px}
+}
+@media(max-width:650px){
+  .projectBar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:9px 12px;gap:4px}
+  #projectName{grid-column:span 2;font-size:15px}
+  #runProject{grid-column:span 2;justify-self:end}
+  .projectBar button:not(.primary){font-size:12px;padding:0}
+  .projectBar button:not(.primary) .glyph,#nodeCount{display:none}
+  .flowTools,.scaleTools,#views{padding-inline:10px}
+  .flowTools{overflow:auto}
+  .flowTools strong{white-space:nowrap;font-size:12px}
+  .flowTools button{font-size:12px;padding:4px;flex:none}
+  .flowTools #arrange,.flowTools #insertFirst{font-size:0;gap:0;width:31px}
+  #views{gap:14px}
+  #results td,#results th{padding:8px 10px}
+  #notice{font-size:11px}
+  .routeKey{font-size:11px;margin-right:4px}
+  .routeKey::before{width:12px}
+  #studio footer{padding:6px 10px}
+  .version{display:none}
+}
+@media(max-width:420px){
+  #results td,#results th{font-size:12px;padding:9px 4px}
+  #results .jump,.verdict{font-size:12px}
+  #results .checkData>span:first-child{min-width:0}
+  #results .tools{padding:10px}
+  #views{gap:12px}
+  #views button{font-size:12px}
 }

@@ -15,6 +15,6 @@ test('offline bundle includes editor assets, no remote fonts or linked scripts',
   execFileSync(process.execPath,[path.join(root,'bundle.js'),out])
   const html=fs.readFileSync(out,'utf8')
   assert.doesNotMatch(html,/<script src=|<link rel="stylesheet"|@import/)
-  for(const file of ['studio.js','core.js','scenario.js','app.js','editor.js','samples.js','exchange.js','studio.css','style.css'])
+  for(const file of ['studio.js','core.js','scenario.js','app.js','editor.js','samples.js','exchange.js','ui.js','studio.css','style.css'])
     assert.ok(html.includes(fs.readFileSync(path.join(root,file),'utf8')),file)
 })

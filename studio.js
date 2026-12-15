@@ -9,7 +9,7 @@
   const pct=x=>x==null?'—':num(100*x)+'%'
   const sec=x=>x==null?'—':num(x)+' s'
   const select=(options,value)=>options.map(k=>'<option'+(k===value?' selected':'')+'>'+esc(k)+'</option>').join('')
-  const verdict=ok=>ok?'<span class="good">Pass</span>':'<span class="bad">Fail</span>'
+  const verdict=ok=>'<span class="verdict '+(ok?'good':'bad')+'">'+icon(ok?'check':'fail')+(ok?'Pass':'Fail')+'</span>'
   const jump=id=>'<button class="jump" data-jump="'+esc(id)+'">'+esc(id)+'</button>'
   const numeric=(id,label,value)=>'<label>'+esc(label)+'<input type="number" step="any" id="'+id+'" value="'+value+'"></label>'
   let history=GraphEditor.create(samples.harbor),s=history.project,selected='ferry'
@@ -21,7 +21,7 @@
     el('notice').textContent=text
     el('notice').className=error?'bad':''
   }
-  const summarize=()=>msg(report?report.players+' players   /   '+pct(report.completion)+' finished   /   Median '+sec(report.finish?.p50)+'   /   '+report.checks.filter(c=>!c.pass).length+' failed checks':'Edited · Run scenario to refresh results')
+  const summarize=()=>msg(report?num(report.players)+' players   /   '+pct(report.completion)+' finished   /   Median '+sec(report.finish?.p50)+'   /   '+report.checks.filter(c=>!c.pass).length+' failed checks':'Edited · Run scenario to refresh results')
   function save(value,name,extension='.json'){
     const a=document.createElement('a')
     a.href=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}))
@@ -31,7 +31,7 @@
   }
   function run(){
     report=null
-    try{report=sim.run(s);summarize()}catch(e){msg(e.message,true)}
+    try{report=sim.distribute(s);summarize()}catch(e){msg(e.message,true)}
     redraw()
   }
   function mutate(fn,layoutOnly=false){
@@ -54,6 +54,7 @@
     selected=s.start
     view='checks'
     player=1
+    autoFit=true
     zoom=1
     el('close').click()
     switchMode(true)
@@ -68,8 +69,9 @@
     if(studio)redraw()
     else window.dispatchEvent(new Event('resize'))
   }
-  on('classicMode',()=>switchMode(false))
-  on('studioMode',()=>{switchMode(true);reveal()})
+  on('classicMode',()=>{location.hash='quarry';switchMode(false)})
+  on('studioMode',()=>{location.hash='studio';switchMode(true);reveal()})
+  window.addEventListener('hashchange',()=>switchMode(location.hash!=='#quarry'))
   const about=el('about').onclick
   const quarryAgents=el('agents').onclick
   on('agents',()=>{
@@ -131,21 +133,41 @@
     }
   }
   on('insertFirst',()=>insert(null))
+  function distribution(){
+    const row=info()
+    if(!row?.distribution)return '<p class="nochart">'+(report?'No players reached this node':'Run scenario to refresh timing')+'</p>'
+    const {bins,max}=row.distribution
+    const peak=Math.max(...bins)
+    const bound=report.checks.find(c=>c.node===row.id&&c.metric==='p90'&&c.max!=null)?.max
+    const edge=bound==null?Infinity:bound/max*252
+    const bars=bins.map((count,i)=>{
+      const h=count?Math.max(2,count/peak*55):0
+      return '<rect x="'+(i*7)+'" y="'+(64-h)+'" width="5.5" height="'+h+'" fill="'+(i*7>=edge?'var(--red)':'var(--blue)')+'"><title>'+sec(max*i/bins.length)+' – '+sec(max*(i+1)/bins.length)+' · '+count+' visits</title></rect>'
+    }).join('')
+    return '<section class="hist"><div class="line"><h3>Time at node</h3><small>'+num(row.visits)+' visits</small></div>'+
+      '<svg viewBox="0 0 252 68" role="img" aria-label="Time distribution, maximum '+sec(max)+'">'+
+      '<path stroke="var(--line)" d="M0 64H252M0 36H252M0 8H252"/>'+bars+
+      (edge<=252?'<path d="M'+edge+' 0V66" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="3 2"/>':'')+'</svg>'+
+      '<div class="line"><small>0 s</small>'+(bound==null?'':'<small class="bad">Limit '+sec(bound)+'</small>')+'<small>'+sec(max)+'</small></div>'+
+      '<div class="line stats"><span>Median <b>'+sec(row.p50)+'</b></span><span>P90 <b class="'+(row.p90>bound?'bad':'')+'">'+sec(row.p90)+'</b></span></div></section>'
+  }
   function inspector(){
     const n=node(),branch=['choice','combat'].includes(n.type)
     const names=s.nodes.filter(row=>row!==n).map(row=>row.id)
     const route=(key,label)=>'<label>'+label+'<select id="port-'+key+'"><option value="">'+(key==='fail'&&n.type==='combat'?'Defeat':'Finish')+'</option>'+select(names,n[key])+'</select></label>'
     const fieldLabels={duration:'Duration (s)',cap:'Offline cap (s)',interval:'Turn (s)',critical:'Critical chance',enemyHealth:'Enemy health',enemyPower:'Enemy power'}
     const f=Object.keys(sim.fields[n.type])
-    el('inspector').innerHTML='<h2>Inspector</h2><label>Name<input id="nodeId" maxlength="32"></label>'+
+    el('inspector').innerHTML='<div class="line inspectorTitle"><h2>Inspector</h2><span class="kind">'+icon(n.type)+n.type+'</span></div><label>Name<input id="nodeId" maxlength="32"></label>'+
       (n.currency?'<label>Currency<select id="nodeCurrency">'+select(s.currencies.map(c=>c.name),n.currency)+'</select></label>':'')+
       f.map(k=>numeric('edit-'+k,fieldLabels[k]||k[0].toUpperCase()+k.slice(1),n[k])).join('')+
       (n.items?'<button id="editDrops">Edit '+n.items.length+' drops</button>':'')+
-      '<h3>Routes</h3>'+route('next',n.type==='combat'?'Win':branch?'Accept':'Next')+(branch?route('fail',n.type==='combat'?'Lose':'Skip'):'')+
+      distribution()+'<h3>Routes</h3>'+route('next',n.type==='combat'?'Win':branch?'Accept':'Next')+(branch?route('fail',n.type==='combat'?'Lose':'Skip'):'')+
       '<div class="tools"><button id="insert">Insert after</button>'+(branch?'<button id="onLoss">Insert alternate</button>':'')+
       '<button id="remove">Remove</button></div><h3>Simulation</h3>'+numeric('simPlayers','Players',s.players)+numeric('simSeed','Seed',s.seed)+
       '<button id="editChecks">Edit checks</button>'
     el('nodeId').value=n.id
+    decorate('insert','plus')
+    decorate('remove','remove')
     el('nodeId').onchange=e=>mutate(()=>{history.rename(n.id,e.target.value);selected=e.target.value})
     const edit=(key,v)=>mutate(()=>history.change(d=>{d.nodes.find(a=>a.id===n.id)[key]=v}))
     if(n.currency)el('nodeCurrency').onchange=e=>edit('currency',e.target.value)
@@ -159,7 +181,7 @@
     if(n.items)on('editDrops',()=>editData('Loot table',n.items,(d,v)=>{d.nodes.find(row=>row.id===n.id).items=v}))
   }
   const viewport=el('viewport'),world=el('world')
-  let positions,width,height
+  let positions,width,height,autoFit=true
   function drawLinks(){
     const lines=[]
     for(const n of s.nodes){
@@ -167,22 +189,25 @@
       for(const key of ['next','fail']){
         if(!n[key])continue
         const to=positions[n[key]]
-        const x=from.x+174,y=from.y+(key==='fail'?65:38),end=to.y+38
-        const delta=Math.max(32,(to.x-x)/2)
-        const crossed=Object.values(positions).filter(p=>p!==from&&p!==to&&p.x<to.x&&p.x+174>x)
-        const under=Math.max(from.y,to.y,...crossed.map(p=>p.y))+105
-        const path=to.x>x&&!crossed.length?'M'+x+' '+y+' C'+(x+delta)+' '+y+' '+(to.x-delta)+' '+end+' '+(to.x-4)+' '+end:
-          'M'+x+' '+y+' h16 V'+under+' H'+(to.x-16)+' V'+end+' H'+(to.x-4)
-        lines.push('<path d="'+path+'" stroke="'+(key==='fail'?'#fbb775':'#8599af')+'" '+(key==='fail'?'stroke-dasharray="5 4"':'')+' marker-end="url(#tip)"/>')
+        const alt=key==='fail',vertical=Math.abs(from.y-to.y)>=110
+        const sign=vertical?Math.sign(to.y-from.y):Math.sign(to.x-from.x)||1
+        const x=from.x+(vertical?89:89+89*sign)
+        const y=from.y+(vertical?48+48*sign:48)
+        const tx=to.x+(vertical?89:89-89*sign)+(vertical&&alt?-40:0)
+        const ty=to.y+(vertical?48-48*sign:48)
+        const dx=vertical?0:(tx-x)*.57,dy=vertical?(ty-y)*.64:0
+        const path='M'+x+' '+y+' C'+(x+dx)+' '+(y+dy)+' '+(tx-dx)+' '+(ty-dy)+' '+(tx-(vertical?0:5*sign))+' '+(ty-(vertical?5*sign:0))
+        const ink=alt?'var(--branch)':'var(--wire)'
+        lines.push('<g><path d="'+path+'" stroke="'+ink+'" '+(alt?'stroke-dasharray="5 4"':'')+' marker-end="url(#tip)"/><circle cx="'+x+'" cy="'+y+'" r="3.5" stroke="'+ink+'" fill="var(--surface)"/></g>')
       }
     }
-    el('edges').innerHTML='<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="#a5b2c4" d="M0 0L10 5L0 10Z"/></marker></defs><g fill="none" stroke-width="2">'+lines.join('')+'</g>'
+    el('edges').innerHTML='<defs><marker id="tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path fill="var(--wire)" d="M0 0L10 5L0 10Z"/></marker></defs><g fill="none" stroke-width="2">'+lines.join('')+'</g>'
   }
   function reveal(){
     const pos=positions[selected]
     if(!pos)return
-    viewport.scrollLeft=(pos.x+87)*zoom-viewport.clientWidth/2
-    viewport.scrollTop=(pos.y+40)*zoom-viewport.clientHeight/2
+    viewport.scrollLeft=(pos.x+89)*zoom-viewport.clientWidth/2
+    viewport.scrollTop=(pos.y+48)*zoom-viewport.clientHeight/2
   }
   function choose(id,center=true){
     selected=id
@@ -191,24 +216,38 @@
     showResults()
     if(center)reveal()
   }
+  function checkRow(c){
+    const time=['p50','p90'].includes(c.metric)
+    const format=time?sec:pct
+    const target=[c.min!=null?'≥ '+format(c.min):'',c.max!=null?'≤ '+format(c.max):''].filter(Boolean).join(' · ')
+    const metric={p50:'Median time',p90:'P90 time',success:'Success rate',completion:'Completion',reach:'Reach',hit:'Hit rate'}[c.metric]
+    const bound=c.max??c.min
+    const max=time?Math.max(1,c.value,bound)*1.12:1
+    const gauge=c.value==null||c.min!=null&&c.max!=null?'':'<span class="gauge '+(c.pass?'':'missed')+'" aria-hidden="true" style="--mark:'+bound/max*100+'%"><i style="width:'+c.value/max*100+'%"></i></span>'
+    return [c.node?jump(c.node):'Project',metric+(c.item?' · '+esc(c.item):''),target,
+      '<div class="checkData"><span>'+format(c.value)+'</span>'+gauge+'</div>',verdict(c.pass)]
+  }
   function scale(value){
-    zoom=Math.min(2,Math.max(.25,value))
+    zoom=Math.min(2,Math.max(.1,value))
+    el('scaleValue').textContent=Math.round(zoom*100)+'%'
     world.style.transform='scale('+zoom+')'
     el('extent').style.width=Math.ceil(width*zoom)+'px'
     el('extent').style.height=Math.ceil(height*zoom)+'px'
   }
-  function fit(){scale(Math.min(1,viewport.clientWidth/width,viewport.clientHeight/height));reveal()}
+  function fit(){autoFit=true;scale(Math.min(1.2,viewport.clientWidth/width,viewport.clientHeight/height));reveal()}
+  new ResizeObserver(()=>{if(viewport.clientWidth&&autoFit){scale(Math.max(.81,Math.min(1.2,viewport.clientWidth/width,viewport.clientHeight/height)));reveal()}}).observe(viewport)
   on('zoom',fit)
-  on('zoomOut',()=>{scale(zoom/1.2);reveal()})
-  on('zoomIn',()=>{scale(zoom*1.2);reveal()})
+  on('zoomOut',()=>{autoFit=false;scale(zoom/1.2);reveal()})
+  on('zoomIn',()=>{autoFit=false;scale(zoom*1.2);reveal()})
   function graphView(){
     positions=GraphEditor.layout(s)
-    width=Math.max(...Object.values(positions).map(p=>p.x))+222
-    height=Math.max(...Object.values(positions).map(p=>p.y))+138
+    width=Math.max(...Object.values(positions).map(p=>p.x))+210
+    height=Math.max(...Object.values(positions).map(p=>p.y))+126
     world.style.width=width+'px'
     world.style.height=height+'px'
     world.innerHTML='<svg id="edges" aria-hidden="true" width="100%" height="100%"></svg>'
-    scale(zoom)
+    if(autoFit&&viewport.clientWidth)scale(Math.max(.81,Math.min(1.2,viewport.clientWidth/width,viewport.clientHeight/height)))
+    else scale(zoom)
     drawLinks()
     for(const [i,n] of s.nodes.entries()){
       const b=document.createElement('button'),pos=positions[n.id]
@@ -217,7 +256,8 @@
       b.setAttribute('aria-pressed',String(n.id===selected))
       const fail=report?.checks.some(c=>c.node===n.id&&!c.pass)
       const summary={combat:n.enemyHealth+' HP',upgrade:n.cost+' '+n.currency,prestige:'Reset × '+n.multiplier,offline:sec(n.duration),loot:n.pulls+' draws',choice:n.cost+' '+n.currency,progression:n.levels+' levels'}[n.type]
-      b.innerHTML='<small>'+n.type+(fail?' · <span class="bad">Failed</span>':'')+'</small><strong>'+esc(n.id)+'</strong><small>'+esc(summary)+'</small>'
+      b.innerHTML='<span class="nodeHead">'+icon(n.type)+n.type+'<span class="spacer"></span>'+(fail?'<span class="bad" aria-label="Failed">'+icon('alert')+'</span>':'<small>'+String(i+1).padStart(2,'0')+'</small>')+'</span><strong>'+esc(n.id)+'</strong><small>'+esc(summary)+'</small>'
+      b.dataset.kind=n.type
       b.title=n.id+' · '+summary
       const place=()=>{b.style.left=pos.x+'px';b.style.top=pos.y+'px'}
       place()
@@ -287,8 +327,7 @@
       return
     }
     const n=node(),row=info()
-    if(view==='checks')output.innerHTML=table(['Scope','Metric','Target','Observed','Status'],report.checks.map(c=>[
-      c.node?jump(c.node):'Project',c.metric+(c.item?' · '+esc(c.item):''),[c.min!=null?'≥ '+c.min:'',c.max!=null?'≤ '+c.max:''].join(' '),num(c.value),verdict(c.pass)]))
+    if(view==='checks')output.innerHTML=table(['Scope','Metric','Target','Observed','Status'],report.checks.map(checkRow))
     if(view==='economy')output.innerHTML='<p>Mean balance per player, including unfinished runs</p>'+table(['Currency','Start','Earned','Spent','Reset','End'],Object.entries(report.ledger).map(([key,val])=>[esc(key),...Object.values(val).map(num)]))
     if(view==='players'){
       player=Math.min(player,s.players)
@@ -310,7 +349,10 @@
       }else output.innerHTML+=table(['Node','Reach','P50','P90'],report.nodes.map(v=>[jump(v.id),pct(v.reach),sec(v.p50),sec(v.p90)]))
     }
     if(view==='tune')tune(n)
-    for(const b of output.querySelectorAll('[data-jump]'))b.onclick=()=>choose(b.dataset.jump)
+    for(const b of output.querySelectorAll('[data-jump]')){
+      b.setAttribute('aria-current',String(selected===b.dataset.jump))
+      b.onclick=()=>choose(b.dataset.jump)
+    }
   }
   function tune(n){
     const fields=Object.keys(sim.fields[n.type])
@@ -334,14 +376,19 @@
     output.querySelector('.tools').oninput=()=>{el('proposal').textContent=''}
   }
   function redraw(){
+    const active=document.activeElement
+    const focusId=el('inspector').contains(active)?active.id:null
+    el('nodeCount').textContent=s.nodes.length+' nodes'
     el('projectName').textContent=s.title
     el('undo').disabled=!history.canUndo
     el('redo').disabled=!history.canRedo
     inspector()
     graphView()
     showResults()
+    if(focusId)el(focusId)?.focus({preventScroll:true})
   }
   window.addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=true}})
   run()
-  if(location.hash==='#studio')switchMode(true),reveal()
+  switchMode(location.hash!=='#quarry')
+  reveal()
 })()

@@ -20,7 +20,7 @@ function warning(err){
   $('message').textContent=err.message
 }
 for(const [name,fields] of groups){
-  $('fields').insertAdjacentHTML('beforeend','<h3>'+name.toUpperCase()+'</h3>')
+  $('fields').insertAdjacentHTML('beforeend','<h3>'+name+'</h3>')
   for(const [key,label] of Object.entries(fields)){
     const [lo,hi]=bk.bounds[key]
     $('fields').insertAdjacentHTML('beforeend','<label>'+label+'<input id="'+key+'" min="'+lo+'" max="'+hi+'" step="'+(bk.integers.includes(key)?1:0.01)+'" type="number"></label>')
@@ -35,7 +35,7 @@ for(const [name,fields] of groups){
 function graph(){
   const w=$('graph').clientWidth
   if(!w)return
-  const h=w<490?218:245
+  const h=w<490?218:Math.min(510,Math.max(275,window.innerHeight*.42))
   const p=$('percentile').value, c=current.config
   const n=Math.max(c.stages,baseline.config.stages)
   const max=Math.max(c.target,...[...current.levels,...baseline.levels].map(l=>l[p]))
@@ -43,26 +43,26 @@ function graph(){
   const top=Math.ceil(max/unit)*unit
   const x=i=>52+(w-66)*(i-1)/(n-1), y=s=>h-32-(h-52)*s/top
   const path=r=>r.levels.map(l=>x(l.level)+','+y(l[p])).join(' ')
-  const label=(a,b,v,anchor='middle')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'" fill="#99a8bd" font-size="11">'+v+'</text>'
-  let svg='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#50e5b3" stop-opacity=".28"/><stop offset="1" stop-color="#50e5b3" stop-opacity=".015"/></linearGradient></defs>'
+  const label=(a,b,v,anchor='middle')=>'<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'" fill="var(--muted)" font-size="11">'+v+'</text>'
+  let svg='<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="var(--blue)" stop-opacity=".28"/><stop offset="1" stop-color="var(--blue)" stop-opacity=".015"/></linearGradient></defs>'
   for(let i=0;i<=4;i++){
     const v=i*top/4
     svg+=label(43,y(v)+4,Intl.NumberFormat('en',{notation:'compact',maximumSignificantDigits:3}).format(v)+'s','end')+
-      '<path stroke="#2a3442" d="M52 '+y(v)+'H'+(w-14)+'"/>'
+      '<path stroke="var(--line)" d="M52 '+y(v)+'H'+(w-14)+'"/>'
   }
-  svg+='<path d="M52 '+y(c.target)+'H'+(w-14)+'" stroke="#ffa661" stroke-dasharray="5 5"/>'
-  svg+='<polyline fill="none" stroke="#ab94ff" stroke-dasharray="6 5" stroke-width="2.5" points="'+path(baseline)+'"/>'
+  svg+='<path d="M52 '+y(c.target)+'H'+(w-14)+'" stroke="var(--bad)" stroke-dasharray="5 5"/>'
+  svg+='<polyline fill="none" stroke="var(--purple)" stroke-dasharray="6 5" stroke-width="2.5" points="'+path(baseline)+'"/>'
   svg+='<polygon fill="url(#fade)" points="52,'+y(0)+' '+path(current)+' '+x(c.stages)+','+y(0)+'"/>'
-  svg+='<polyline stroke="#63edbf" stroke-width="3" stroke-linejoin="round" fill="none" points="'+path(current)+'"/>'
+  svg+='<polyline stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" fill="none" points="'+path(current)+'"/>'
   for(let i=1;i<=n;i++){
     if((i-1)%Math.ceil(24*n/(w-66))===0)svg+=label(x(i),h-10,i)
     const l=current.levels[i-1]
     if(!l)continue
-    const color=l[p]>c.target?'#ffb474':'#66efbd'
-    svg+='<circle cx="'+x(i)+'" cy="'+y(l[p])+'" r="5" stroke="'+color+'" stroke-width="2.5" fill="#141a23"/>'
+    const color=l[p]>c.target?'var(--bad)':'var(--blue)'
+    svg+='<circle cx="'+x(i)+'" cy="'+y(l[p])+'" r="5" stroke="'+color+'" stroke-width="2.5" fill="var(--surface)"/>'
     if(l.level===current.worst.level && p==='p90')svg+='<circle cx="'+x(i)+'" cy="'+y(l[p])+'" r="11" fill="'+color+'" opacity=".18"/>'
   }
-  $('graph').innerHTML='<svg role="img" aria-label="Upgrade wait in seconds by level. Exact P90 values in Balance tests.">'+svg+'</svg>'
+  $('graph').innerHTML='<svg height="'+h+'" role="img" aria-label="Upgrade wait in seconds by level. Exact P90 values in Balance tests.">'+svg+'</svg>'
   function detail(level){
     const wait=r=>r.levels[level-1]?seconds(r.levels[level-1][p]):'—'
     $('hover').textContent='Level '+level+'   ·   Current '+wait(current)+'   /   Baseline '+wait(baseline)
@@ -154,7 +154,7 @@ function shareCard(){
   canvas.width=1200
   canvas.height=630
   const ctx=canvas.getContext('2d')
-  const mint='#66efbd',purple='#b19cff',white='#f4f7ff',gray='#a6b4c6'
+  const mint='#8fafff',purple='#c1a2ff',white='#f4f7ff',gray='#b8bfc9'
   ctx.fillStyle='#10161f'
   ctx.fillRect(0,0,1200,630)
   function write(value,x,y,size,color){

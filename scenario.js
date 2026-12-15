@@ -350,7 +350,7 @@
       return {name,...summarize(spec)}
     })}
   }
-  function evaluate(plan){
+  function evaluate(plan,includeDistribution=false){
     const {s}=plan
     const stats=new Map(s.nodes.map(n=>[n.id,{times:[],wins:0,drops:n.items?.map(()=>0)??null,hits:n.items?.map(()=>0)??null}]))
     const profiles=new Map(s.profiles.map(p=>[p.name,{name:p.name,players:0,finished:0,times:[]}]))
@@ -377,6 +377,14 @@
     const nodes=Array.from(stats,([id,a])=>({id,visits:a.times.length,reach:a.times.length/s.players,
       success:a.times.length?a.wins/a.times.length:null,drops:a.drops,hits:a.hits,...percentiles(a.times)}))
     const finish=percentiles(times),completion=times.length/s.players
+    if(includeDistribution)for(const row of nodes){
+      const values=stats.get(row.id).times
+      if(!values.length)continue
+      const max=Math.max(1,values.at(-1))
+      const bins=Array(36).fill(0)
+      for(const seconds of values)bins[Math.min(bins.length-1,Math.floor(seconds/max*bins.length))]++
+      row.distribution={max,bins}
+    }
     const checks=s.checks.map(c=>{
       const row=c.node?nodes.find(n=>n.id===c.node):{completion,...finish}
       const value=c.metric==='hit'&&row.visits
@@ -441,7 +449,7 @@
     }
     return {total,players}
   }
-  const api={compile,run:s=>evaluate(compile(s)),inspect,findPlayers,optimize,loot,combat,fields}
+  const api={compile,run:s=>evaluate(compile(s)),distribute:s=>evaluate(compile(s),true),inspect,findPlayers,optimize,loot,combat,fields}
   if(typeof module!=='undefined')module.exports=api
   else root.Scenario=api
 })(globalThis)

@@ -1,5 +1,11 @@
 # Changes
 
+## 0.9.0 · Scenario workspace
+
+- Inspect a selected node's wait distribution beside its inputs, routes and test results.
+- Switch between light and dark mode. Open the full scenario graph by default and use the Crystal Quarry tab for the original demo.
+- Updated the graph layout, keyboard focus, phone layouts and example screenshots.
+
 ## 0.8.0 · Engine adapters
 
 - Export validated runtime data with precomputed level costs and cumulative drop thresholds from the editor or CLI.
