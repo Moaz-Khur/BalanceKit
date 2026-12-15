@@ -1,0 +1,56 @@
+# Scenario format v1
+
+Try [River Mill](../examples/mill.json) for a small passing project and [Tideglass Harbor](../examples/harbor.json) for a regression with a branching encounter. Use Node.js 20 or newer from the source root.
+
+```sh
+node cli.js check examples/mill.json
+node cli.js inspect examples/mill.json 9
+node cli.js run examples/harbor.json
+node cli.js optimize examples/harbor.json ferry cost 600 1150 12
+```
+
+Run prints the cohort report. Check additionally returns exit code 1 on missed bounds. Invalid input returns 2. Inspect uses one-based IDs and includes state after every node. Optimize prints the proposed config, full verification report and sampled points. It never writes the source file. Save just the returned config object to rerun the candidate.
+
+## Work an example by hand
+
+An Evening player in River Mill starts earning 1.6 timber and 0.8 grain per second. The first wheel costs 120 timber, so it takes 75 seconds. At purchase the grain wallet holds 60 and the timber rate doubles. The ten-minute break earns only 60 seconds of production because its cap is 120 seconds at half efficiency. That adds 192 timber and 48 grain. The silo requires another 72 grain, which takes 90 seconds. Rebuilding then restores the starting wallets, clears temporary upgrades and doubles both base rates. The second wheel takes 37.5 seconds.
+
+Every ledger column is a per-player mean, including players who stopped early. For each currency, initial + earned − spent − reset = end, subject to floating-point roundoff. Reset is a signed net removal. Restoring a starting wallet can make it negative.
+
+## Construct a project
+
+Use an object with version 1, a title (1–80 characters), a 32-bit unsigned seed, players (1–10,000), start (first node ID), currencies, profiles, nodes and checks. No implicit defaults. Names and IDs must be unique within their respective lists, start with an ASCII letter and contain up to 32 letters, digits, spaces, underscores or hyphens. Display titles can use Unicode. Unsupported keys are rejected.
+
+- **Currencies** define name, initial wallet balance and passive rate in units per second. Up to eight currencies accrue simultaneously while saving or resting. The wallet uses floating-point units. Keep balances well below the safe-integer limit.
+- **Profiles** define name, weight for random assignment, activity multiplier for rates, skill multiplier for combat power, and patience in seconds for each purchase. A player remains in one profile. Include up to 12 profiles.
+- **Nodes** contain id, type, optional next, and optional x and y coordinates. Omit next to finish. All nodes must be reachable from start. A combat node can route failure to a different node using fail. No cycles. Model repeated prestige with separate nodes. Up to 64 nodes. See [scenario.js](../scenario.js) for field limits and the per-run operation budget.
+- **Checks** contain metric, min and/or max inclusive bounds, and optionally node. Use 1–64 checks. An unsampled time or success rate fails a check. An unvisited node has zero reach.
+
+| Type | Fields | Behavior |
+| --- | --- | --- |
+| upgrade | currency, cost, multiplier | Save until affordable, deduct cost and multiply that currency’s rate. An unreachable purchase blocks. Waiting beyond patience ends the run after the patience interval. |
+| prestige | currency, cost, multiplier | Pay as above. Multiply the permanent rate factor, restore initial wallets, and reapply the permanent factor to all original profile rates. |
+| offline | duration, cap, efficiency | Elapse duration seconds. Earn for min(duration, cap) × efficiency seconds. |
+| combat | health, power, enemyHealth, enemyPower, critical, interval, currency, reward, optional fail | Each interval, the player acts first. A critical hit doubles damage. A surviving opponent responds. Win awards currency, loss takes fail or ends in defeat. No income during rounds. Health resets per encounter. |
+| loot | pulls, pity, items | Instant weighted draws with replacement. Each item has name, weight, currency and value. A positive pity guarantees the final row by that many pulls since its last hit. Zero disables it. Counters are local to a node. |
+
+## Interpret a run
+
+Global completion is the fraction of all players reaching a successful end. Global p50 and p90 use finishers only. Combine a time check with a completion floor to detect abandonment. Node reach uses all players. Node success uses visitors. Node p50 and p90 include all visitors, even losses and interrupted purchases. All percentiles use nearest rank. All durations are seconds. Ratios are 0–1. Drops are totals in item order.
+
+Player ID, seed and node ID select independent deterministic streams. Keep IDs stable when comparing scenarios. This toy population tests design assumptions. It cannot estimate real retention without validation against data.
+
+## Programmatic use
+
+```js
+const sim = require('./scenario')
+const project = require('./examples/harbor.json')
+const player = sim.inspect(project, 47)
+const baseline = sim.run(project)
+const proposal = sim.optimize(project, {
+  node: 'ferry', field: 'cost', min: 600, max: 1150, steps: 12
+})
+console.log(player.profile, baseline.pass, proposal.value, proposal.report.pass)
+```
+
+The grid includes both endpoints and rounds discrete fields to integers, skipping duplicates. It minimizes the number of failed tests, then the sum of each miss divided by the larger of one or its bound (missing observations incur a large penalty), then distance from the starting value. Ties retain the lower value. If no candidate passes, the result still contains failures. The best sampled point is only optimal on this grid. No player data leaves the process.

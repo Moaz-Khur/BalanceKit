@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": "River Mill",
+  "players": 1000,
+  "seed": 82,
+  "start": "wheel",
+  "currencies": [
+    {"name": "Timber", "rate": 2, "initial": 0},
+    {"name": "Grain", "rate": 1, "initial": 0}
+  ],
+  "profiles": [
+    {"name": "Evening", "weight": 3, "activity": 0.8, "skill": 1, "patience": 180},
+    {"name": "Daily", "weight": 2, "activity": 1.25, "skill": 1, "patience": 120}
+  ],
+  "nodes": [
+    {"id":"wheel","type":"upgrade","currency":"Timber","cost":120,"multiplier":2,"next":"break"},
+    {"id":"break","type":"offline","duration":600,"cap":120,"efficiency":0.5,"next":"silo"},
+    {"id":"silo","type":"upgrade","currency":"Grain","cost":180,"multiplier":1.5,"next":"rebuild"},
+    {"id":"rebuild","type":"prestige","currency":"Timber","cost":600,"multiplier":2,"next":"wheel2"},
+    {"id":"wheel2","type":"upgrade","currency":"Timber","cost":120,"multiplier":2}
+  ],
+  "checks": [
+    {"metric":"completion","min":0.99},
+    {"node":"wheel","metric":"p90","max":80},
+    {"node":"silo","metric":"p90","max":100},
+    {"node":"wheel2","metric":"p90","max":40},
+    {"metric":"p90","max":850}
+  ]
+}

@@ -1,0 +1,309 @@
+// Versioned scenario format. No runtime dependencies, eval or ambient randomness.
+(function(root){
+  'use strict'
+  const insist=(ok,message)=>{if(!ok)throw Error(message)}
+  const record=(obj,keys,label)=>{
+    insist(obj && typeof obj==='object' && !Array.isArray(obj),'Expected '+label+' object')
+    for(const key of Object.keys(obj))insist(keys.includes(key),'Unknown '+label+' field '+key)
+  }
+  const num=(value,min,max,key,integer=false)=>{
+    insist(Number.isFinite(value)&&value>=min&&value<=max&&(!integer||Number.isInteger(value)),
+      key+' must be '+(integer?'an integer ':'')+'between '+min+' and '+max)
+  }
+  const list=(items,max,label)=>{
+    insist(Array.isArray(items)&&items.length>0&&items.length<=max,label+' requires 1–'+max+' entries')
+  }
+  function named(items,key){
+    const names=new Set()
+    for(const item of items){
+      const name=item?.[key]
+      insist(typeof name==='string'&&/^[a-zA-Z][a-zA-Z0-9_ -]{0,31}$/.test(name)&&
+        name.trim()===name&&!names.has(name),'Invalid or duplicate '+key+' in list')
+      names.add(name)
+    }
+    return names
+  }
+  const purchase={cost:[0,1e9],multiplier:[0.1,10]}
+  const fields={
+    upgrade:purchase,prestige:purchase,
+    offline:{duration:[0,31536000],cap:[0,31536000],efficiency:[0,1]},
+    combat:{health:[1,1e6],power:[0.01,1e6],enemyHealth:[1,1e6],enemyPower:[0.01,1e6],
+      critical:[0,1],interval:[0.01,600],reward:[0,1e9]},
+    loot:{pulls:[1,500,true],pity:[0,500,true]}
+  }
+  function compile(s){
+    record(s,['version','title','players','seed','start','currencies','profiles','nodes','checks'],'scenario')
+    insist(s.version===1,'Expected scenario version 1')
+    insist(typeof s.title==='string'&&s.title.trim()&&s.title.length<=80,'Use a title up to 80 characters')
+    num(s.players,1,10000,'players',true)
+    num(s.seed,0,4294967295,'seed',true)
+    list(s.currencies,8,'Currencies')
+    list(s.profiles,12,'Profiles')
+    list(s.nodes,64,'Nodes')
+    list(s.checks,64,'Checks')
+    const currencies=named(s.currencies,'name')
+    named(s.profiles,'name')
+    const ids=named(s.nodes,'id')
+    const currency=o=>insist(currencies.has(o.currency),'Select a valid currency for '+(o.id||o.name))
+    for(const c of s.currencies){
+      record(c,['name','rate','initial'],'currency')
+      num(c.rate,0,1e6,'rate')
+      num(c.initial,0,1e9,'initial')
+    }
+    for(const p of s.profiles){
+      record(p,['name','weight','activity','skill','patience'],'profile')
+      num(p.weight,0.001,1e6,'profile weight')
+      num(p.activity,0.01,5,'activity')
+      num(p.skill,0.01,5,'skill')
+      num(p.patience,0,31536000,'patience')
+    }
+    let work=0
+    const nodes=new Map()
+    for(const n of s.nodes){
+      insist(typeof n.type==='string'&&Object.hasOwn(fields,n.type),'Unknown node type at '+n.id)
+      const spec=fields[n.type]
+      const allowed=['id','type','next','x','y',...Object.keys(spec)]
+      if(n.type==='combat')allowed.push('fail')
+      if(n.type==='loot')allowed.push('items')
+      if(n.type!=='loot'&&n.type!=='offline'){currency(n);allowed.push('currency')}
+      record(n,allowed,n.id)
+      for(const [key,[min,max,int]] of Object.entries(spec))num(n[key],min,max,n.id+'.'+key,int)
+      for(const key of ['x','y'])if(key in n)num(n[key],0,20000,key)
+      for(const key of ['next','fail'])if(key in n)insist(ids.has(n[key]),'Broken '+key+' link from '+n.id)
+      if(n.type==='loot'){
+        list(n.items,32,'Loot table')
+        named(n.items,'name')
+        for(const item of n.items){
+          record(item,['name','weight','value','currency'],'drop')
+          num(item.weight,0,1e6,'item weight')
+          num(item.value,0,1e9,'item value')
+          currency(item)
+        }
+        insist(n.items.some(i=>i.weight>0),'Loot needs a positive weight')
+        work+=n.pulls*n.items.length
+      }
+      if(n.type==='combat'){
+        const rounds=Math.min(Math.ceil(n.health/n.enemyPower),Math.ceil(n.enemyHealth/(n.power*Math.min(...s.profiles.map(p=>p.skill)))))
+        insist(rounds<=500,'Reduce '+n.id+' to 500 rounds or fewer')
+        work+=rounds
+      }
+      work++
+      nodes.set(n.id,n)
+    }
+    insist(work*s.players<=5000000,'Simulation exceeds 5 million operations. Reduce players or pulls.')
+    const visited=new Set(),active=new Set()
+    function visit(id){
+      if(!id)return
+      insist(!active.has(id),'Cycle at '+id+'. Use distinct nodes for each prestige run.')
+      if(visited.has(id))return
+      active.add(id)
+      const n=nodes.get(id)
+      visit(n.next)
+      visit(n.fail)
+      active.delete(id)
+      visited.add(id)
+    }
+    insist(ids.has(s.start),'Select a valid start node')
+    visit(s.start)
+    insist(ids.size===visited.size,'Unreachable node '+[...ids].find(id=>!visited.has(id)))
+    for(const c of s.checks){
+      record(c,['node','metric','min','max'],'check')
+      const local='node' in c
+      if(local)insist(ids.has(c.node),'Missing test node')
+      insist(['p50','p90',...(local?['success','reach']:['completion'])].includes(c.metric),'Invalid metric '+c.metric)
+      const high=['p50','p90'].includes(c.metric)?1e12:1
+      insist('min' in c||'max' in c,'Set a test bound')
+      if('min' in c)num(c.min,0,high,'minimum')
+      if('max' in c)num(c.max,c.min??0,high,'maximum')
+    }
+    return {s,nodes,work:work*s.players}
+  }
+
+  // Random streams depend on player and stable node names, never branch order.
+  function stream(seed,id,key){
+    let state=seed^Math.imul(id,0x85ebca6b)
+    for(let i=0;i<key.length;i++)state=Math.imul(state^key.charCodeAt(i),16777619)
+    return ()=>{
+      state=(state+0x6D2B79F5)|0
+      let t=Math.imul(state^(state>>>15),1|state)
+      t^=t+Math.imul(t^(t>>>7),61|t)
+      return ((t^(t>>>14))>>>0)/4294967296
+    }
+  }
+  function weighted(items,r){
+    let k=r*items.reduce((a,b)=>a+b.weight,0)
+    for(let i=0;i<items.length;i++)if((k-=items[i].weight)<0)return i
+    return items.findLastIndex(i=>i.weight>0)
+  }
+  function play({s,nodes},id,detailed){
+    const profile=s.profiles[weighted(s.profiles,stream(s.seed,id,'#profile')())]
+    const wallet={},rates={},ledger={},events=[]
+    for(const {name,initial,rate} of s.currencies){
+      wallet[name]=initial
+      rates[name]=rate*profile.activity
+      ledger[name]={earned:0,spent:0,reset:0}
+    }
+    function add(name,value){
+      wallet[name]+=value
+      ledger[name].earned+=value
+      insist(wallet[name]<=Number.MAX_SAFE_INTEGER,'Wallet exceeded numeric precision')
+    }
+    function accrue(seconds){
+      for(const {name} of s.currencies)add(name,rates[name]*seconds)
+    }
+    let elapsed=0,outcome='finished',cursor=s.start,prestige=1
+    while(cursor){
+      const n=nodes.get(cursor),rng=stream(s.seed,id,cursor)
+      const e={id:cursor,seconds:0,success:true}
+      cursor=n.next
+      const k=n.currency
+      if(n.type==='offline'){
+        e.seconds=n.duration
+        accrue(Math.min(n.duration,n.cap)*n.efficiency)
+      }else if(n.type==='upgrade'||n.type==='prestige'){
+        const missing=Math.max(0,n.cost-wallet[k])
+        if(missing>0&&!rates[k]){
+          e.success=false
+          outcome='blocked'
+        }else{
+          const wait=missing?missing/rates[k]:0
+          e.seconds=Math.min(wait,profile.patience)
+          accrue(e.seconds)
+          if(wait>profile.patience){
+            outcome='abandoned'
+            e.success=false
+          }else{
+            wallet[k]=Math.max(0,wallet[k]-n.cost)
+            ledger[k].spent+=n.cost
+            if(n.type==='prestige'){
+              prestige*=n.multiplier
+              for(const c of s.currencies){
+                ledger[c.name].reset+=wallet[c.name]-c.initial
+                wallet[c.name]=c.initial
+                rates[c.name]=c.rate*profile.activity*prestige
+              }
+            }else rates[k]*=n.multiplier
+          }
+        }
+      }else if(n.type==='combat'){
+        let hp=n.health,enemy=n.enemyHealth,hits=0
+        e.rounds=0
+        if(detailed)e.timeline=[]
+        do{
+          e.rounds++
+          const critical=rng()<n.critical
+          hits+=critical?2:1
+          enemy=n.enemyHealth-hits*(n.power*profile.skill)
+          if(enemy>0)hp=n.health-e.rounds*n.enemyPower
+          if(detailed)e.timeline.push({round:e.rounds,critical,health:Math.max(0,hp),enemy:Math.max(0,enemy)})
+        }while(enemy>0&&hp>0&&e.rounds<500)
+        e.seconds=e.rounds*n.interval
+        e.success=enemy<=0
+        if(e.success)add(k,n.reward)
+        else if(n.fail)cursor=n.fail
+        else outcome='defeated'
+      }else{
+        e.drops=n.items.map(()=>0)
+        let misses=0
+        for(let pull=0;pull<n.pulls;pull++){
+          const last=n.items.length-1
+          const index=n.pity&&misses+1>=n.pity?last:weighted(n.items,rng())
+          misses=index===last?0:misses+1
+          e.drops[index]++
+          const item=n.items[index]
+          add(item.currency,item.value)
+        }
+      }
+      elapsed+=e.seconds
+      if(detailed)Object.assign(e,{elapsed,wallet:{...wallet},rates:{...rates}})
+      events.push(e)
+      if(outcome!=='finished')break
+    }
+    return {id,profile:profile.name,outcome,elapsed,wallet,ledger,events}
+  }
+  function inspect(s,id){
+    const plan=compile(s)
+    num(id,1,s.players,'player ID',true)
+    return play(plan,id,true)
+  }
+  function percentiles(values){
+    if(!values.length)return null
+    values.sort((a,b)=>a-b)
+    const at=p=>values[Math.ceil(values.length*p)-1]
+    return {p10:at(.1),p50:at(.5),p90:at(.9)}
+  }
+  function evaluate(plan){
+    const {s}=plan
+    const stats=new Map(s.nodes.map(n=>[n.id,{times:[],wins:0,drops:n.items?.map(()=>0)??null}]))
+    const profiles=new Map(s.profiles.map(p=>[p.name,{name:p.name,players:0,finished:0,times:[]}]))
+    const ledger={},times=[],outcomes={finished:0,blocked:0,abandoned:0,defeated:0}
+    for(const c of s.currencies)ledger[c.name]={initial:c.initial,earned:0,spent:0,reset:0,end:0}
+    for(let i=1;i<=s.players;i++){
+      const t=play(plan,i,false)
+      const p=profiles.get(t.profile)
+      p.players++
+      outcomes[t.outcome]++
+      if(t.outcome==='finished'){times.push(t.elapsed);p.finished++;p.times.push(t.elapsed)}
+      for(const e of t.events){
+        const a=stats.get(e.id)
+        a.times.push(e.seconds)
+        if(e.success)a.wins++
+        if(e.drops)e.drops.forEach((v,j)=>a.drops[j]+=v)
+      }
+      for(const {name} of s.currencies){
+        for(const key of ['earned','spent','reset'])ledger[name][key]+=t.ledger[name][key]
+        ledger[name].end+=t.wallet[name]
+      }
+    }
+    for(const row of Object.values(ledger))for(const key of ['earned','spent','reset','end'])row[key]/=s.players
+    const nodes=Array.from(stats,([id,a])=>({id,visits:a.times.length,reach:a.times.length/s.players,
+      success:a.times.length?a.wins/a.times.length:null,drops:a.drops,...percentiles(a.times)}))
+    const finish=percentiles(times),completion=times.length/s.players
+    const checks=s.checks.map(c=>{
+      const row=c.node?nodes.find(n=>n.id===c.node):{completion,...finish}
+      const value=row[c.metric]??null
+      return {...c,value,pass:value!==null&&value>=(c.min??0)&&value<=(c.max??Infinity)}
+    })
+    return {players:s.players,seed:s.seed,completion,finish,outcomes,ledger,nodes,
+      profiles:Array.from(profiles.values(),({times,...p})=>({...p,finish:percentiles(times)})),
+      checks,pass:checks.every(c=>c.pass)}
+  }
+  function optimize(s,options){
+    const plan=compile(s)
+    record(options,['node','field','min','max','steps'],'search')
+    const {node,field,min,max,steps}=options
+    const target=plan.nodes.get(node)
+    insist(target&&Object.hasOwn(fields[target.type],field),'Unknown numeric parameter')
+    const [low,high,int]=fields[target.type][field]
+    num(min,low,high,'search minimum',int)
+    num(max,min,high,'search maximum',int)
+    num(steps,2,101,'grid size',true)
+    let best=null,work=0
+    const results=[]
+    for(let i=0;i<steps;i++){
+      const raw=i===steps-1?max:min+(max-min)*i/(steps-1)
+      const value=int?Math.round(raw):raw
+      if(results.at(-1)?.value===value)continue
+      const config={...s,nodes:s.nodes.map(n=>n.id===node?{...n,[field]:value}:n)}
+      const candidate=compile(config)
+      work+=candidate.work
+      insist(work<=15000000,'Search exceeds budget. Reduce player count or steps.')
+      const report=evaluate(candidate)
+      const failed=report.checks.filter(c=>!c.pass)
+      const error=failed.reduce((total,c)=>{
+        if(c.value===null)return total+1e12
+        const bound=c.value<(c.min??0)?c.min:c.max
+        return total+Math.abs(c.value-bound)/Math.max(1,bound)
+      },0)
+      const distance=Math.abs(target[field]-value)
+      results.push({value,failures:failed.length,error})
+      if(!best||failed.length<best.failures||failed.length===best.failures&&
+        (error<best.error||error===best.error&&distance<best.distance))
+        best={value,failures:failed.length,error,distance,report,config}
+    }
+    return {...best,results}
+  }
+  const api={compile,run:s=>evaluate(compile(s)),inspect,optimize,fields}
+  if(typeof module!=='undefined')module.exports=api
+  else root.Scenario=api
+})(globalThis)

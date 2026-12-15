@@ -1,5 +1,12 @@
 # Changes
 
+## 0.2.0 · Multi-currency economies
+
+- Run versioned scenarios through the CLI or scenario.js. Follow balances through purchases, offline time and prestige resets.
+- Inspect individual player decisions, trace interrupted purchases, and check both cohort completion and pacing.
+- Compare candidate parameters with a bounded grid search. Try the River Mill and Tideglass Harbor fixtures.
+- The standalone app remains the original Crystal Quarry preview. Existing configs and MCP calls remain compatible.
+
 ## 0.1.0 · Local preview
 
 - Added the deterministic Crystal Quarry example, percentile chart, replay and pacing checks.

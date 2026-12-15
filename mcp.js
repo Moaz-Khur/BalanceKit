@@ -26,7 +26,7 @@ function handle(msg){
   if(id===undefined)return
   if(method==='initialize')return send({id,result:{
     protocolVersion:protocols.includes(params?.protocolVersion)?params.protocolVersion:protocols[0],
-    capabilities:{tools:{}},serverInfo:{name:'balancekit',version:'0.1.0'}}})
+    capabilities:{tools:{}},serverInfo:{name:'balancekit',version:require('./package.json').version}}})
   if(method==='ping')return send({id,result:{}})
   if(method==='tools/list')return send({id,result:{tools}})
   if(method!=='tools/call')return send({id,error:{code:-32601,message:'Method not found'}})

@@ -8,6 +8,10 @@ An open-source progression debugger for idle games and tycoons. Simulate a purch
 
 ![A purple baseline spikes at level eight while the revised mint curve stays under the three-minute target](preview.png)
 
+## Test a multi-currency economy
+
+The [scenario engine](docs/scenarios.md) adds player profiles, offline income, prestige, and branching encounters to the CLI and Node library. Run `node cli.js check examples/mill.json` for a passing two-currency example. Try `node cli.js optimize examples/harbor.json ferry cost 600 1150 12` to repair two failed time checks in a second example. The browser and the original five MCP tools still use the Crystal Quarry format.
+
 ## Can you spot the bad upgrade?
 
 1. Crystal Quarry starts with 1,000 simulated players. At level 8, 90% can buy the next upgrade within **472.63 seconds**. Our budget is 180 seconds.
@@ -59,7 +63,7 @@ For other local stdio clients set the command to `node` and pass the absolute sc
 
 All tools take an optional config object. Player replay requires id. Comparison requires candidate, resolved independently against the defaults. Compare with the same seed and player count. The agent can recommend settings. Import a reviewed config into the browser to use them.
 
-## Model and limits
+## Crystal Quarry model and limits
 
 At level L starting at 1, coins cost `ceil(price × growth^(L−1) × spike)`. The spike is surcharge at wall and 1 elsewhere. Rate is `income × boost^(L−1) × activity × variation` in coins per second. A player starts empty and spends every coin as soon as the upgrade is affordable. Activity is sampled once per player from [0.6, 1.2). Variation is sampled per upgrade from [0.85, 1.15). A fixed seed and ID determine the random stream. Everyone finishes. No abandonment, trading, offline income or resets are modeled.
 
