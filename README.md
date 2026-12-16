@@ -49,4 +49,10 @@ claude mcp add --transport stdio balancekit -- node "/absolute/path/to/BalanceKi
 
 The [13 read-only tools](docs/agents.md) work with local stdio clients. Your agent provider may receive the data you share.
 
+## Find it on Glama
+
+[![jigballeta/BalanceKit MCP server](https://glama.ai/mcp/servers/jigballeta/BalanceKit/badges/score.svg)](https://glama.ai/mcp/servers/jigballeta/BalanceKit)
+
+Browse the 13 tools and check the quality score on the Glama listing.
+
 [Contribute a scenario](CONTRIBUTING.md) · [MIT license](LICENSE) · [Changes](CHANGELOG.md)
