@@ -70,9 +70,26 @@ function graph(){
   $('graph').onpointerleave=()=>detail(current.worst.level)
   detail(current.worst.level)
 }
-function table(head,rows){
-  return '<table><thead><tr>'+head.map(v=>'<th>'+v+'</th>').join('')+'</tr></thead><tbody>'+
-    rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+function table(head,rows,rowHeader=false){
+  return '<table><thead><tr>'+head.map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr></thead><tbody>'+
+    rows.map(row=>'<tr>'+row.map((v,i)=>rowHeader&&i===0?'<th scope="row">'+v+'</th>':'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
+}
+function waitTable(){
+  const percentiles=['p10','p50','p90']
+  const values=run=>run.levels.map(level=>percentiles.map(p=>seconds(level[p])))
+  const currentValues=values(current),baselineValues=values(baseline)
+  const count=Math.max(currentValues.length,baselineValues.length)
+  const rows=Array.from({length:count},(_,i)=>[
+    i+1,
+    ...(currentValues[i]||['—','—','—']),
+    ...(baselineValues[i]||['—','—','—']),
+    time(current.config.target)
+  ])
+  $('graphValues').innerHTML=table(
+    ['Level','Current P10','Current P50','Current P90','Baseline P10','Baseline P50','Baseline P90','Limit'],
+    rows,
+    true
+  ).replace('<table>','<table><caption>Wait times by upgrade level</caption>')
 }
 function replay(){
   const c=current.config, el=$('player')
@@ -94,6 +111,7 @@ function render(){
     '<span class="icon">!</span><div><h2>Bottleneck at level '+worst.level+'</h2><p>P90 wait exceeds your '+time(c.target)+' limit by '+seconds(worst.p90-c.target)+'. '+(failed.includes(c.wall)&&c.surcharge>1?'Try Optimize to tune the spike price.':'Try lowering price growth or increasing income.')+'</p></div>'
   $('pass').textContent=(c.stages-failed.length)+' / '+c.stages+' passed'
   $('tests').innerHTML=table(['Level','P90','Limit','Result'],current.levels.map(l=>[l.level,seconds(l.p90),time(c.target),l.p90>c.target?'<span class="bad">Fail</span>':'<span class="good">Pass</span>']))
+  waitTable()
   replay()
   graph()
 }

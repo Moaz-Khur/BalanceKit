@@ -95,6 +95,10 @@ tbody tr:last-child td{border-bottom:none}
 .legend span:last-child{color:var(--bad)}
 #graph svg{width:100%;display:block;overflow:visible}
 #hover{text-align:center;font-family:var(--mono);margin-top:8px}
+.wait-table{margin-top:14px}
+.wait-table summary{color:var(--blue)}
+.wait-table caption{text-align:left;color:var(--muted);padding:8px 0}
+.wait-table table{min-width:760px}
 #baseline{width:100%;margin-top:14px}
 .finding{border-top:1px solid var(--line);padding:20px 24px;align-items:flex-start}
 .finding p{font-size:13px;margin-top:4px}
