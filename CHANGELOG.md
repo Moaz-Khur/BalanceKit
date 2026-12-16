@@ -1,5 +1,11 @@
 # Changes
 
+## 1.0.1 · Install from npm
+
+- Run `npx balancekit check scenario.json` without downloading the source.
+- Connect an MCP client with one command. See the [agent guide](docs/agents.md).
+- Read every wait percentile for Crystal Quarry as a table. Thanks to @anushkasingh-commits.
+
 ## 1.0.0 · From failing check to verified fix
 
 - Follow the worst failure into Optimize with **Fix it**. Review the before and after values and the updated wait histogram.

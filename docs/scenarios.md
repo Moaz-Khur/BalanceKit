@@ -75,9 +75,11 @@ Player ID, seed and node ID select independent deterministic streams. Keep IDs s
 
 ## Programmatic use
 
+Run `npm install balancekit` in your project.
+
 ```js
-const sim = require('./scenario')
-const project = require('./examples/harbor.json')
+const sim = require('balancekit/scenario')
+const project = require('balancekit/examples/harbor.json')
 const player = sim.inspect(project, 47)
 const baseline = sim.run(project)
 const proposal = sim.optimize(project, {

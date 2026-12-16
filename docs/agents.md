@@ -1,8 +1,25 @@
 # Connect your agent
 
-Use Node 20+ and an extracted copy of the source release. The offline HTML file by itself does not contain the MCP server. Register the server using the command shown by **Connect agent**. The [README](../README.md#connect-codex-claude-code-or-another-mcp-client) also lists Codex and Claude Code commands. Use an absolute path, and keep the source directory in place.
+Use Node 20+. The [README](../README.md#connect-codex-claude-code-or-another-mcp-client) lists the Codex and Claude Code commands. The first start downloads the package from npm. After that, the server runs locally.
 
-For another client with local standard I/O support, adapt its MCP settings to start this process. On Windows, forward slashes in the path avoid JSON escaping.
+For another client with local standard I/O support, adapt its MCP settings to start this process.
+
+```json
+{
+  "mcpServers": {
+    "balancekit": {
+      "command": "npx",
+      "args": ["-y", "--package=balancekit", "balancekit-mcp"]
+    }
+  }
+}
+```
+
+On Windows, if the client cannot start `npx`, use `cmd` as the command and put `"/c", "npx"` first in the arguments.
+
+## Run from source
+
+Extract a copy of the source release and register it using the command shown by **Connect agent**. The offline HTML file by itself does not contain the MCP server. Use an absolute path, and keep the source directory in place. On Windows, forward slashes in the path avoid JSON escaping.
 
 ```json
 {
@@ -15,7 +32,7 @@ For another client with local standard I/O support, adapt its MCP settings to st
 }
 ```
 
-Check `codex mcp list` or `claude mcp list` and refresh the client. If the server cannot start, check that Node is visible to the desktop app, the path exists, and you have not moved the source. Avoid wrappers that print logs to standard output. The endpoint runs locally with no model account. Your external client may send the data you provide and tool results to its provider.
+Check `codex mcp list` or `claude mcp list` and refresh the client. If the server cannot start, check that Node is visible to the desktop app. When running from source, check that the path exists and you have not moved it. Avoid wrappers that print logs to standard output. The endpoint runs locally with no model account. Your external client may send the data you provide and tool results to its provider.
 
 ## A reproducible prompt
 

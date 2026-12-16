@@ -12,7 +12,13 @@ BalanceKit is an open-source game balance debugger. Model your economy, replay i
 
 ## Try your own balance check
 
-Save JSON in the editor. From the extracted source folder, use Node.js 20 or newer.
+Save JSON in the editor. With Node.js 20 or newer, check it from any folder.
+
+```sh
+npx balancekit check scenario.json
+```
+
+The command exits 1 when a check fails, so you can use it in CI. To try the included examples, run these from a copy of the source.
 
 ```sh
 node cli.js check examples/harbor.json
@@ -21,12 +27,6 @@ node cli.js compare examples/harbor.json examples/harbor-fixed.json
 ```
 
 The first command deliberately exits 1. The second tests 12 prices and proposes 700. Its grid differs from the editor defaults. The third checks for regressions. Use `check --json` for the full machine-readable report. See [CLI and simulation rules](docs/scenarios.md).
-
-With Node installed, you can also run the CLI directly from the GitHub release against your own exported project.
-
-```sh
-npx --yes --package=https://github.com/jigballeta/BalanceKit/archive/refs/tags/v1.0.0.tar.gz balancekit check scenario.json
-```
 
 ## What can I model?
 
@@ -40,12 +40,14 @@ These results describe the model. Validate its assumptions against real playtest
 
 ## Connect Codex, Claude Code or another MCP client
 
-Choose the command for your client and use the absolute path to the extracted source.
+With Node.js 20 or newer, run the command for your client. There is nothing to download first.
 
 ```sh
-codex mcp add balancekit -- node "/absolute/path/to/BalanceKit/mcp.js"
-claude mcp add --transport stdio balancekit -- node "/absolute/path/to/BalanceKit/mcp.js"
+codex mcp add balancekit -- npx -y --package=balancekit balancekit-mcp
+claude mcp add --transport stdio balancekit -- npx -y --package=balancekit balancekit-mcp
 ```
+
+On Windows, put `cmd /c` before `npx`. See [other clients and running from source](docs/agents.md).
 
 The [13 read-only tools](docs/agents.md) work with local stdio clients. Your agent provider may receive the data you share.
 
